@@ -9,6 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
+from datetime import datetime
 from typing import List, Optional, Sequence, Tuple
 
 from libs.storage import Database, Returning
@@ -16,6 +17,7 @@ from services import notices
 from services.auth.projects.dtos import Project
 from services.auth.users.dtos import User
 from utils.config import UserRole
+from utils.date_time import datetime_to_zulu
 from utils.exc import ForbiddenError, NotFoundError
 
 from . import actions
@@ -189,6 +191,25 @@ async def update(
         await _clear_approver_notices(database, decided)
         await _notify_requester(database, decided)
     return decided
+
+
+async def delete_decided_before(database: Database, before: datetime) -> int:
+    """Deletes the requests approved or rejected before the given time
+
+    Args:
+        database: the database where the requests are stored
+        before: the time before which they were decided
+
+    Returns:
+        the number of requests deleted
+    """
+    return await database.delete_many(
+        Request,
+        {
+            "status": {"$in": list(_DECIDED_STATUSES)},
+            "updated_at": {"$lt": datetime_to_zulu(before)},
+        },
+    )
 
 
 async def find_ids_naming_user(

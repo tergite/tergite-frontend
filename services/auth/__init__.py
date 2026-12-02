@@ -60,8 +60,10 @@ from .projects.service import (
 )
 from .providers.dtos import AuthProvider
 from .service import (
+    delete_deleted_projects_before,
     ensure_roles,
     erase_user,
+    find_inactive_users,
     get_user,
     get_user_emails,
     mark_active,
@@ -103,6 +105,8 @@ __all__ = [
     "on_startup",
     "get_user_emails",
     "get_user",
+    "delete_deleted_projects_before",
+    "find_inactive_users",
     "mark_active",
     "on_sign_in",
     "erase_user",

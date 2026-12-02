@@ -75,6 +75,7 @@ VERBS = frozenset(
         "fetch",
         "filter",
         "find",
+        "finish",
         "forget",
         "format",
         "from",
@@ -163,6 +164,7 @@ VERBS = frozenset(
         "verify",
         "view",
         "wait",
+        "warn",
         "write",
     }
 )

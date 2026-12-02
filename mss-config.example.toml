@@ -51,6 +51,18 @@ personal_qpu_seconds = 0
 # notify the project admin when remaining QPU seconds fall below this; default = 600
 qpu_seconds_low_threshold = 600
 
+[retention]
+# How long MSS keeps what it no longer needs; leave a limit out to keep that data forever.
+# MSS's worker, which `mss start` runs, enforces them daily.
+# days without a sign-in or app token use after which a user is erased, with all MSS holds
+# about them; they are warned, by a notice and an email, inactive_warning_days before
+# inactive_user_days = 730
+# inactive_warning_days = 30
+# days an approved or rejected request is kept
+# decided_request_days = 365
+# days a deleted project's record is kept
+# deleted_project_days = 365
+
 [notices]
 # days a notice is kept before the TTL index removes it; default = 90
 retention_days = 90

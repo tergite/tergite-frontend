@@ -1994,6 +1994,7 @@
           "project-membership-granted",
           "project-membership-revoked",
           "project-admin-assigned",
+          "account-inactive",
           "custom",
           "custom-broadcast"
         ],

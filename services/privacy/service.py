@@ -13,6 +13,7 @@
 """Pseudonyms for users and projects, and erasing a user"""
 
 import secrets
+from datetime import timedelta
 from typing import Sequence
 
 from loguru import logger
@@ -22,7 +23,7 @@ from services import auth, jobs, notices, requests
 from services.auth import AppTokenQuery, ProjectQuery, User
 from services.external.bcc import BccClient
 from services.jobs import JobQuery
-from services.notices import NoticeQuery
+from services.notices import AccountInactivityContext, NoticeQuery, NoticeTypeId
 from utils.date_time import get_utc_now
 from utils.exc import BccHttpError, NotFoundError, ServiceUnavailableError
 
@@ -107,6 +108,75 @@ async def erase_user(
     await _erase_on_backends(database, user_id, bcc_clients)
 
 
+async def finish_erasures(database: Database, bcc_clients: Sequence[BccClient]) -> None:
+    """Finishes every erasure cut short or missed by a backend, by repeating it
+
+    Args:
+        database: the database MSS keeps its data in
+        bcc_clients: the clients of every backend MSS is configured with
+    """
+    for erasure in await database.find(Erasure, {"completed_at": None}):
+        await _erase_logging_refusal(database, erasure.user_id, bcc_clients)
+
+
+async def warn_inactive_users(
+    database: Database, inactive_days: int, warning_days: int
+) -> None:
+    """Warns, by a notice and its email, each user who will be erased in warning_days for
+    their inactivity, unless they were warned since they were last active
+
+    Args:
+        database: the database MSS keeps its data in
+        inactive_days: the days of inactivity after which a user is erased
+        warning_days: how many days ahead of the erasure the warning comes
+    """
+    now = get_utc_now()
+    inactive_since = now - timedelta(days=inactive_days - warning_days)
+    for user in await auth.find_inactive_users(database, inactive_since):
+        warned_at = await notices.get_last_notice_time(
+            database, user.id, NoticeTypeId.ACCOUNT_INACTIVE
+        )
+        if warned_at is not None and warned_at > user.last_active_at:
+            continue
+        erasure_date = now + timedelta(days=warning_days)
+        await notices.create_system_notice(
+            database,
+            user_ids=[user.id],
+            notice_type=NoticeTypeId.ACCOUNT_INACTIVE,
+            context=AccountInactivityContext(
+                last_active_date=user.last_active_at.date().isoformat(),
+                erasure_date=erasure_date.date().isoformat(),
+            ),
+        )
+
+
+async def erase_inactive_users(
+    database: Database,
+    inactive_days: int,
+    warning_days: int,
+    bcc_clients: Sequence[BccClient],
+) -> None:
+    """Erases each user inactive for inactive_days who was warned warning_days ago or more
+
+    A user never warned is left for warn_inactive_users, so no one is erased unwarned.
+
+    Args:
+        database: the database MSS keeps its data in
+        inactive_days: the days of inactivity after which a user is erased
+        warning_days: the days a user must have been warned for
+        bcc_clients: the clients of every backend MSS is configured with
+    """
+    now = get_utc_now()
+    inactive_since = now - timedelta(days=inactive_days)
+    for user in await auth.find_inactive_users(database, inactive_since):
+        warned_at = await notices.get_last_notice_time(
+            database, user.id, NoticeTypeId.ACCOUNT_INACTIVE
+        )
+        is_warned = warned_at is not None and warned_at > user.last_active_at
+        if is_warned and now - warned_at >= timedelta(days=warning_days):
+            await _erase_logging_refusal(database, user.id, bcc_clients)
+
+
 async def get_pseudonym(database: Database, subject_id: Id) -> str:
     """Gets the pseudonym of a user or project, giving it one if it has none
 
@@ -155,6 +225,16 @@ async def _check_no_projects_administered(database: Database, user_id: Id) -> No
     projects = await auth.find_shared_projects_of_admin(database, user_id)
     if projects:
         raise UserAdministersProjectsError([project.name for project in projects])
+
+
+async def _erase_logging_refusal(
+    database: Database, user_id: Id, bcc_clients: Sequence[BccClient]
+) -> None:
+    """Erases the user, logging rather than raising if they administer projects"""
+    try:
+        await erase_user(database, user_id, bcc_clients)
+    except UserAdministersProjectsError as error:
+        logger.warning(f"user {user_id} is not erased: {error}")
 
 
 async def _erase_on_backends(

@@ -12,6 +12,7 @@ import {
   UserCog,
   UserMinus,
   UserPlus,
+  UserX,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -139,6 +140,12 @@ export const NOTIFICATION_TYPE_META: Record<NoticeType, NotificationMeta> = {
     Icon: XCircle,
     label: "Pulse-level jobs declined",
     iconClassName: "text-destructive",
+    isActionable: false,
+  },
+  "account-inactive": {
+    Icon: UserX,
+    label: "Account to be erased",
+    iconClassName: "text-red-600",
     isActionable: false,
   },
   "qpu-seconds-low": {

@@ -13,16 +13,17 @@
 """The auth service's startup, what it tells about users, and erasing one"""
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from libs.storage import Database
 from utils.config import AuthConfig, UserRole
-from utils.date_time import get_utc_now
+from utils.date_time import datetime_to_zulu, get_utc_now
 
 from . import providers
 from .app_tokens import service as app_tokens
 from .projects import service as projects
+from .projects.dtos import DeletedProject
 from .users.dtos import Role, User
 
 # a user is marked active at most once in this long, so using a token writes rarely
@@ -79,6 +80,36 @@ async def mark_active(database: Database, user: User) -> None:
     ):
         return
     await database.update_one(User, {"id": user.id}, {"$set": {"last_active_at": now}})
+
+
+async def find_inactive_users(database: Database, before: datetime) -> List[User]:
+    """Finds the users last active before the given time; those never marked are left out
+
+    Args:
+        database: the database where the users are kept
+        before: the time they have been inactive since
+
+    Returns:
+        the users, longest inactive first
+    """
+    return await database.find(
+        User, {"last_active_at": {"$lt": before}}, sort=["last_active_at"]
+    )
+
+
+async def delete_deleted_projects_before(database: Database, before: datetime) -> int:
+    """Deletes the records of the projects deleted before the given time
+
+    Args:
+        database: the database where the deleted projects are kept
+        before: the time before which they were deleted
+
+    Returns:
+        the number of records deleted
+    """
+    return await database.delete_many(
+        DeletedProject, {"created_at": {"$lt": datetime_to_zulu(before)}}
+    )
 
 
 async def get_user_emails(

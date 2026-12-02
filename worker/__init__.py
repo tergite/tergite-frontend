@@ -14,17 +14,27 @@
 
 import asyncio
 import signal
-from typing import List
+from datetime import timedelta
+from functools import partial
+from typing import List, Sequence
 
 from loguru import logger
 
 import settings
 from libs.storage import Database
+from services import auth, notices, privacy, requests
+from services.external import bcc
 from services.schemas import SCHEMAS
+from utils.config import RetentionConfig
+from utils.crypto import load_private_key
+from utils.date_time import get_utc_now
 
 from .runner import Task, run_tasks
 
-__all__ = ["Task", "main", "run_tasks"]
+HOUR = 3600
+DAY = 24 * HOUR
+
+__all__ = ["Task", "get_tasks", "main", "run_tasks"]
 
 
 def main() -> None:
@@ -32,23 +42,112 @@ def main() -> None:
     asyncio.run(_run())
 
 
+def get_tasks(
+    database: Database,
+    bcc_clients: Sequence[bcc.BccClient],
+    retention: RetentionConfig,
+) -> List[Task]:
+    """Gets the tasks the config asks for; finishing erasures is always one
+
+    Args:
+        database: the database MSS keeps its data in
+        bcc_clients: the clients of every backend
+        retention: how long MSS keeps what it no longer needs
+
+    Returns:
+        the tasks
+    """
+    tasks = [
+        Task(
+            "finish erasures",
+            interval_seconds=HOUR,
+            run=partial(privacy.finish_erasures, database, bcc_clients),
+        )
+    ]
+    if retention.inactive_user_days is not None:
+        tasks.append(
+            Task(
+                "warn inactive users",
+                interval_seconds=DAY,
+                run=partial(
+                    privacy.warn_inactive_users,
+                    database,
+                    inactive_days=retention.inactive_user_days,
+                    warning_days=retention.inactive_warning_days,
+                ),
+            )
+        )
+        tasks.append(
+            Task(
+                "erase inactive users",
+                interval_seconds=DAY,
+                run=partial(
+                    privacy.erase_inactive_users,
+                    database,
+                    inactive_days=retention.inactive_user_days,
+                    warning_days=retention.inactive_warning_days,
+                    bcc_clients=bcc_clients,
+                ),
+            )
+        )
+    if retention.decided_request_days is not None:
+        tasks.append(
+            Task(
+                "delete decided requests",
+                interval_seconds=DAY,
+                run=partial(
+                    _delete_decided_requests, database, retention.decided_request_days
+                ),
+            )
+        )
+    if retention.deleted_project_days is not None:
+        tasks.append(
+            Task(
+                "delete deleted projects",
+                interval_seconds=DAY,
+                run=partial(
+                    _delete_deleted_projects, database, retention.deleted_project_days
+                ),
+            )
+        )
+    return tasks
+
+
 async def _run() -> None:
     """Opens what the tasks need, runs them until a stop signal, then closes it all"""
     stop = asyncio.Event()
     _stop_on_signals(stop)
+    private_key = load_private_key(
+        settings.PRIVATE_KEY_FILE, password=settings.CONFIG.private_key_password
+    )
+    await bcc.create_clients(settings.CONFIG.backends, private_key=private_key)
     database = Database(settings.CONFIG.database.full_url, schemas=SCHEMAS)
     await database.setup()
-    logger.info("Tergite MSS worker started")
+    await notices.on_startup(
+        database,
+        conf=settings.CONFIG.notices,
+        is_email_enabled=settings.CONFIG.email is not None,
+    )
+    tasks = get_tasks(database, bcc.get_clients(), settings.CONFIG.retention)
+    logger.info(f"Tergite MSS worker started: {[task.name for task in tasks]}")
     try:
-        await run_tasks(database, _get_tasks(database), stop)
+        await run_tasks(database, tasks, stop)
     finally:
+        await bcc.close_clients()
         await database.close()
         logger.info("Tergite MSS worker stopped")
 
 
-def _get_tasks(database: Database) -> List[Task]:
-    """Gets the tasks the config asks for"""
-    return []
+async def _delete_decided_requests(database: Database, days: int) -> None:
+    """Deletes the requests decided more than the given days ago"""
+    before = get_utc_now() - timedelta(days=days)
+    await requests.delete_decided_before(database, before)
+
+
+async def _delete_deleted_projects(database: Database, days: int) -> None:
+    """Deletes the records of projects deleted more than the given days ago"""
+    before = get_utc_now() - timedelta(days=days)
+    await auth.delete_deleted_projects_before(database, before)
 
 
 def _stop_on_signals(stop: asyncio.Event) -> None:

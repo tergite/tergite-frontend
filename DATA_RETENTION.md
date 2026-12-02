@@ -159,19 +159,20 @@ Hooks in `Database` would also see deletes. They would cost more, though:
 
    Verify: two workers in a test, only one runs tasks; a stopped worker hands over at once.
 
-9. **Retention tasks**, in the worker, each daily:
-   - Erase every user in `erasures` who still exists, and call every backend still
-     pending. This finishes a crashed erasure, reaches a backend that was down, and
-     re-applies erasures after a backup is restored.
-   - Warn users inactive for `inactive_user_days - inactive_warning_days`, with a new
-     `ACCOUNT_INACTIVE` notice and email. Erase those inactive for `inactive_user_days`
-     (D5).
-   - Delete requests decided more than `decided_request_days` ago, and deleted projects
-     older than `deleted_project_days`.
+9. **Retention tasks**, in the worker:
+   - Hourly, repeat every erasure not yet complete: one cut short, or one a backend
+     missed. A backup restored from before an erasure needs it repeated by hand, as the
+     backup has no record of it; docs/privacy.md says so.
+   - Daily, warn users inactive for `inactive_user_days - inactive_warning_days`, with a
+     new `ACCOUNT_INACTIVE` notice and email. Erase those inactive for
+     `inactive_user_days` whose warning is at least `inactive_warning_days` old, so no one
+     is erased unwarned (D5).
+   - Daily, delete requests decided more than `decided_request_days` ago, and deleted
+     projects older than `deleted_project_days`.
 
    Config `[retention]`: `inactive_user_days`, `inactive_warning_days` (default 30),
    `decided_request_days`, `deleted_project_days`. Unset keeps data forever. Verify: tests
-   with a fixed clock for each task.
+   for each task, on each database.
 
 ### Export
 

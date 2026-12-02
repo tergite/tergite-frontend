@@ -5,7 +5,8 @@ for an operator answering a user's request or writing their record of processing
 contributor adding a field. A field that holds personal data gets a row here in the same
 change.
 
-"Forever" below means until the user is erased.
+"Forever" below means until the user is erased, or until a `[retention]` limit, which the
+operator opts into, deletes it.
 
 ## A user's rights
 
@@ -23,18 +24,29 @@ Erasure does not reach the database's backups. A backup from before an erasure b
 user back when restored: before restoring, list the ids in `erasures`, then erase each
 again with `DELETE /admin/users/{id}`.
 
+## Retention limits
+
+Each `[retention]` setting is off unless set. MSS's worker, which `mss start` runs, enforces
+them daily, and finishes any erasure cut short or missed by a backend hourly.
+
+| Setting | Deletes |
+| --- | --- |
+| `inactive_user_days` | erases a user who has not signed in or used an app token for this many days. They are warned by a notice and its email `inactive_warning_days` (default 30) before, and are erased only once warned that long; signing in keeps the account. A user who administers a shared project is not erased, and the worker logs it |
+| `decided_request_days` | requests approved or rejected this many days ago |
+| `deleted_project_days` | the records of projects deleted this many days ago |
+
 ## In MSS's database
 
 | Table | Personal data | Why | Kept | On erasure |
 | --- | --- | --- | --- | --- |
-| `auth_users` | `email`; each OAuth account's `account_id`, `account_email`, `access_token` and `refresh_token`; `hashed_password`, a random one on users from before OAuth-only sign-in; `last_active_at`, the day they last signed in or used an app token | signing in; addressing notice emails; telling inactive accounts apart | forever | deleted |
+| `auth_users` | `email`; each OAuth account's `account_id`, `account_email`, `access_token` and `refresh_token`; `hashed_password`, a random one on users from before OAuth-only sign-in; `last_active_at`, the day they last signed in or used an app token | signing in; addressing notice emails; telling inactive accounts apart | forever, or `inactive_user_days` without activity | deleted |
 | `auth_app_tokens` | `user_id`, `title` (the user's own text), `token` | authenticating the SDK | until the user deletes the token; an expired token stays | the user's deleted |
 | `auth_projects` | `admin_id`, `user_ids`; a personal project's `name` is its owner's username, the part of their email before the `@`; `description` (the requester's own text) | access to QPU time | while the project exists | their personal project deleted; removed from the others' members |
-| `deleted_auth_projects` | as `auth_projects` | keeping a deleted project's record | forever | those they administered deleted; removed from the others' members |
+| `deleted_auth_projects` | as `auth_projects` | keeping a deleted project's record | forever, or `deleted_project_days` | those they administered deleted; removed from the others' members |
 | `jobs` | `user_id`, `project_id`; `source`, the OpenQASM of a dashboard job; `result`; `access_token`; `download_url` | running jobs, showing them, accounting QPU time | forever | their personal project's deleted; on other projects kept for accounting, with `user_id`, `source`, `result`, `access_token` and `download_url` cleared |
 | `notices` | `user_id`, `created_by`, `dismissed_by`; names and emails in `title`, `body` and `context`, e.g. `requester_name`, `approver_name`, `admin_email` | telling users about requests and changes | `[notices] retention_days`, default 90 | theirs, and every notice about a request naming them, deleted; removed from `dismissed_by` and `created_by` |
 | `notice_preferences` | `user_id` | the user's email choices | forever | deleted |
-| `requests` | `requester_id` and `requester_name`, `approver_id` and `approver_name`, `target_user_ids`, `reason` (the requester's own text), emails in `metadata` (`admin_email`, `user_emails`) | deciding requests for projects, time and access | forever | theirs deleted; removed as approver, target and from metadata; a pending request naming their email deleted |
+| `requests` | `requester_id` and `requester_name`, `approver_id` and `approver_name`, `target_user_ids`, `reason` (the requester's own text), emails in `metadata` (`admin_email`, `user_emails`) | deciding requests for projects, time and access | forever, or `decided_request_days` after its decision | theirs deleted; removed as approver, target and from metadata; a pending request naming their email deleted |
 | `erasures` | `user_id` | proving an erasure, and finishing one cut short | forever | it is the record |
 
 `requester_name`, `approver_name` and the names in notices are usernames. These tables hold

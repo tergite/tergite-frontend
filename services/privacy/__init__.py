@@ -20,7 +20,15 @@ from .dtos import (
     UserData,
 )
 from .exc import UserAdministersProjectsError
-from .service import delete_pseudonyms, erase_user, get_pseudonym, get_user_data
+from .service import (
+    delete_pseudonyms,
+    erase_inactive_users,
+    erase_user,
+    finish_erasures,
+    get_pseudonym,
+    get_user_data,
+    warn_inactive_users,
+)
 
 SCHEMAS = (Erasure, Pseudonym)
 
@@ -35,5 +43,8 @@ __all__ = [
     "UserAdministersProjectsError",
     "delete_pseudonyms",
     "erase_user",
+    "erase_inactive_users",
+    "finish_erasures",
+    "warn_inactive_users",
     "get_pseudonym",
 ]

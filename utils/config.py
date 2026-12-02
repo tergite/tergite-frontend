@@ -257,6 +257,41 @@ class NoticesConfig(BaseModel):
     app_name: str = "Tergite"
 
 
+class RetentionConfig(BaseModel):
+    """How long MSS keeps what it no longer needs; each unset limit keeps it forever"""
+
+    # days without a sign-in or app token use after which a user is erased
+    inactive_user_days: Optional[int] = Field(default=None, gt=0)
+
+    # days before that erasure that the user is warned, by a notice and email
+    inactive_warning_days: int = Field(default=30, gt=0)
+
+    # days a request is kept after it was approved or rejected
+    decided_request_days: Optional[int] = Field(default=None, gt=0)
+
+    # days a deleted project's record is kept
+    deleted_project_days: Optional[int] = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def check_warning_before_erasure(self) -> "RetentionConfig":
+        """Checks that the warning comes after some inactivity, not before any
+
+        Returns:
+            the config, once valid
+
+        Raises:
+            ValueError: the warning is as long as the inactivity limit, or longer
+        """
+        if (
+            self.inactive_user_days is not None
+            and self.inactive_warning_days >= self.inactive_user_days
+        ):
+            raise ValueError(
+                "retention.inactive_warning_days must be less than inactive_user_days"
+            )
+        return self
+
+
 class AuthConfig(BaseModel):
     """Configration for auth"""
 
@@ -313,6 +348,9 @@ class AppConfig(BaseModel, extra="allow"):
     # configuration for notices
     notices: NoticesConfig = NoticesConfig()
 
+    # how long data MSS no longer needs is kept
+    retention: RetentionConfig = RetentionConfig()
+
     # SMTP settings; None disables the email channel entirely
     email: Optional[EmailConfig] = None
 
@@ -344,6 +382,26 @@ class AppConfig(BaseModel, extra="allow"):
         if self.email is not None and not self.notices.dashboard_url:
             raise ValueError(
                 "notices.dashboard_url is required when [email] is configured"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_warning_kept_until_erasure(self) -> "AppConfig":
+        """Checks that an inactive user's warning notice outlives the wait before erasure,
+        as the erasure waits on that notice
+
+        Returns:
+            the config, once valid
+
+        Raises:
+            ValueError: retention.inactive_warning_days is notices.retention_days or more
+        """
+        if (
+            self.retention.inactive_user_days is not None
+            and self.retention.inactive_warning_days >= self.notices.retention_days
+        ):
+            raise ValueError(
+                "retention.inactive_warning_days must be less than notices.retention_days"
             )
         return self
 
