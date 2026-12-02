@@ -10,7 +10,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-"""The auth service's startup, and what it tells about users"""
+"""The auth service's startup, what it tells about users, and erasing one"""
 
 import re
 from typing import List, Optional
@@ -19,6 +19,8 @@ from libs.storage import Database
 from utils.config import AuthConfig, UserRole
 
 from . import providers
+from .app_tokens import service as app_tokens
+from .projects import service as projects
 from .users.dtos import Role, User
 
 
@@ -67,3 +69,31 @@ async def get_user_emails(
 
     users = await database.find(User, filter=user_filter, sort=["email"], limit=limit)
     return [user.email for user in users]
+
+
+async def get_user(database: Database, user_id: str) -> Optional[User]:
+    """Gets the user of the given id
+
+    Args:
+        database: the database where the users are kept
+        user_id: the id of the user
+
+    Returns:
+        the user, or None if there is none
+    """
+    return await database.get(User, user_id)
+
+
+async def erase_user(database: Database, user_id: str) -> None:
+    """Erases the user, their app tokens and their personal project, and removes them
+    from every other project
+
+    Safe to repeat. The user must administer no project but their personal one.
+
+    Args:
+        database: the database where the users, projects and app tokens are kept
+        user_id: the id of the user
+    """
+    await app_tokens.delete_user_tokens(database, user_id)
+    await projects.erase_member(database, user_id)
+    await database.delete_many(User, {"id": user_id})

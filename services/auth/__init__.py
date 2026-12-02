@@ -47,7 +47,9 @@ from .projects.service import (
     delete_project,
     ensure_personal_project,
     find_projects,
+    find_shared_projects_of_admin,
     get_admin_view,
+    get_personal_project_id,
     get_project,
     get_project_if_member,
     increment_qpu_seconds,
@@ -57,7 +59,13 @@ from .projects.service import (
     update_project,
 )
 from .providers.dtos import AuthProvider
-from .service import ensure_roles, get_user_emails, on_startup
+from .service import (
+    ensure_roles,
+    erase_user,
+    get_user,
+    get_user_emails,
+    on_startup,
+)
 from .users import OAuthAccount, Role, User, UserRead
 from .utils import get_oauth2_client
 
@@ -92,6 +100,10 @@ __all__ = [
     "service",
     "on_startup",
     "get_user_emails",
+    "get_user",
+    "erase_user",
+    "find_shared_projects_of_admin",
+    "get_personal_project_id",
     "AccessRule",
     "LAX",
     "STRICT",

@@ -12,9 +12,18 @@
 
 """What MSS keeps about people, and how it lets them go"""
 
-from .dtos import Pseudonym
-from .service import delete_pseudonyms, get_pseudonym
+from .dtos import Erasure, Pseudonym
+from .exc import UserAdministersProjectsError
+from .service import delete_pseudonyms, erase_user, get_pseudonym
 
-SCHEMAS = (Pseudonym,)
+SCHEMAS = (Erasure, Pseudonym)
 
-__all__ = ["Pseudonym", "SCHEMAS", "delete_pseudonyms", "get_pseudonym"]
+__all__ = [
+    "Erasure",
+    "Pseudonym",
+    "SCHEMAS",
+    "UserAdministersProjectsError",
+    "delete_pseudonyms",
+    "erase_user",
+    "get_pseudonym",
+]

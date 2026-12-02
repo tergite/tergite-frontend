@@ -13,6 +13,7 @@
 """The records the privacy service keeps"""
 
 from datetime import datetime
+from typing import Optional
 
 from pydantic import Field
 
@@ -33,3 +34,13 @@ class Pseudonym(Schema):
     subject_id: Id
     pseudonym: str
     created_at: datetime = Field(default_factory=get_utc_now)
+
+
+class Erasure(Schema):
+    """A user's erasure: recorded before it starts, so that one cut short can be finished"""
+
+    __storage__ = StorageSpec(table="erasures", key="user_id", unique=("user_id",))
+
+    user_id: Id
+    requested_at: datetime = Field(default_factory=get_utc_now)
+    completed_at: Optional[datetime] = None

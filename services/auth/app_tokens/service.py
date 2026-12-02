@@ -173,6 +173,19 @@ async def delete_project_tokens(database: Database, project_id: str) -> int:
     return await database.delete_many(AppToken, {"project_id": project_id})
 
 
+async def delete_user_tokens(database: Database, user_id: str) -> int:
+    """Deletes every app token of the user, on any project
+
+    Args:
+        database: the database where the app tokens are stored
+        user_id: the id of the user
+
+    Returns:
+        the number of app tokens deleted
+    """
+    return await database.delete_many(AppToken, {"user_id": user_id})
+
+
 async def delete_non_member_tokens(
     database: Database, project_id: str, member_ids: Sequence[str]
 ) -> int:

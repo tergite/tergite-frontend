@@ -25,6 +25,7 @@ from .service import (
     count_job_submitters,
     create_job,
     delete_job,
+    erase_user,
     get_job,
     get_latest_many,
     get_readable_job,
@@ -55,6 +56,7 @@ __all__ = [
     "get_readable_job",
     "on_startup",
     "delete_job",
+    "erase_user",
     "update_job",
     "update_qpu_usage",
 ]

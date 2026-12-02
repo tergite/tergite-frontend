@@ -82,6 +82,7 @@ expired rows hourly.
 | `switched_off_devices` | devices switched off |
 | `deleted_auth_projects` | deleted projects, kept rather than dropped |
 | `bcc_nonces` | the backends' websocket nonces |
+| `erasures` | the users erased, and when each erasure was asked for and completed |
 | `pseudonyms` | the random stand-ins for users and projects in what MSS exports |
 
 **Nonces.** Each backend websocket handshake's nonce is kept in `bcc_nonces` (unique on

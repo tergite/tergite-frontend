@@ -191,6 +191,28 @@ async def delete_notice(database: Database, pk: str) -> Notice:
     return notice
 
 
+async def erase_user(
+    database: Database, user_id: str, request_ids: Sequence[str]
+) -> None:
+    """Deletes the user's notices, their email preferences, and every notice about the
+    given requests; and strips the user from the notices they dismissed or wrote
+
+    Args:
+        database: the database where the notices are stored
+        user_id: the id of the user
+        request_ids: the requests the user made or decided, whose notices name them
+    """
+    await database.delete_many(Notice, {"user_id": user_id})
+    await database.delete_many(Notice, {"ref_id": {"$in": list(request_ids)}})
+    await database.update_many(
+        Notice, {"dismissed_by": user_id}, {"$pull": {"dismissed_by": user_id}}
+    )
+    await database.update_many(
+        Notice, {"created_by": user_id}, {"$set": {"created_by": None}}
+    )
+    await database.delete_many(NoticePreferences, {"user_id": user_id})
+
+
 async def publish_custom_notice(
     database: Database, current_user_id: str, payload: CustomNoticeCreate
 ) -> List[Notice]:

@@ -326,6 +326,37 @@ async def delete_job(
     return response
 
 
+async def erase_user(
+    database: Database, user_id: str, personal_project_id: str
+) -> None:
+    """Deletes the jobs of the user's personal project, and strips the user from their
+    jobs on other projects
+
+    A job on another project is kept for that project's accounting, without its owner,
+    its circuits, its results or the means to fetch them.
+
+    Args:
+        database: the database where the jobs are stored
+        user_id: the id of the user
+        personal_project_id: the id of the user's personal project
+    """
+    await database.delete_many(Job, {"project_id": personal_project_id})
+    await database.update_many(
+        Job,
+        {"user_id": user_id},
+        {
+            "$set": {
+                "user_id": None,
+                "source": None,
+                "result": None,
+                "download_url": None,
+                "access_token": None,
+                "updated_at": get_current_timestamp(),
+            }
+        },
+    )
+
+
 async def get_readable_job(
     database: Database,
     job_id: UUID,

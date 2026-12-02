@@ -21,6 +21,7 @@ from utils.exc import ForbiddenError, NotFoundError
 from . import actions
 from .dtos import (
     REQUEST_TARGETS,
+    CreateProjectMetadata,
     Request,
     RequestPostBody,
     RequestRole,
@@ -28,6 +29,7 @@ from .dtos import (
     RequestTarget,
     RequestType,
     RequestUpdate,
+    TransferProjectMetadata,
 )
 
 _DECIDED_STATUSES = (RequestStatus.APPROVED, RequestStatus.REJECTED)
@@ -189,6 +191,54 @@ async def update(
     return decided
 
 
+async def find_ids_naming_user(
+    database: Database, user_id: str, email: str
+) -> List[str]:
+    """Finds the requests that name the user: those they made or decided, and those
+    whose metadata holds their email
+
+    Args:
+        database: the database where the requests are stored
+        user_id: the id of the user
+        email: the user's email
+
+    Returns:
+        the ids of the requests
+    """
+    made_or_decided = await database.find(
+        Request, {"$or": [{"requester_id": user_id}, {"approver_id": user_id}]}
+    )
+    naming_email = await _find_requests_naming_email(database, email)
+    return [request.id for request in [*made_or_decided, *naming_email]]
+
+
+async def erase_user(database: Database, user_id: str, email: str) -> None:
+    """Deletes the user's requests, and strips them from those they decided, were the
+    target of, or are named in by email
+
+    A pending request naming them by email is deleted, as it can no longer be done as
+    asked; a decided one keeps its record without the email.
+
+    Args:
+        database: the database where the requests are stored
+        user_id: the id of the user
+        email: the user's email
+    """
+    await database.delete_many(Request, {"requester_id": user_id})
+    await database.update_many(
+        Request,
+        {"approver_id": user_id},
+        {"$set": {"approver_id": None, "approver_name": None}},
+    )
+    await database.update_many(
+        Request,
+        {"target_user_ids": user_id},
+        {"$pull": {"target_user_ids": user_id}},
+    )
+    for request in await _find_requests_naming_email(database, email):
+        await _remove_email(database, request, email)
+
+
 async def _has_resource_access(
     database: Database, request: RequestPostBody, user: User
 ) -> bool:
@@ -330,4 +380,50 @@ async def _notify_requester(database: Database, request: Request) -> None:
         ref_id=request.id,
         ref_type=request.metadata.resource,
         context=request.notice_context,
+    )
+
+
+async def _find_requests_naming_email(database: Database, email: str) -> List[Request]:
+    """Finds the requests whose metadata holds the email
+
+    The metadata is not a table of its own, so the requests that can hold an email are
+    read and searched here.
+    """
+    requests = await database.find(
+        Request,
+        {"type": {"$in": [RequestType.CREATE_PROJECT, RequestType.TRANSFER_PROJECT]}},
+    )
+    return [request for request in requests if _is_email_in_metadata(request, email)]
+
+
+def _is_email_in_metadata(request: Request, email: str) -> bool:
+    """Whether the request's metadata names the email, in any case"""
+    metadata = request.metadata
+    emails = []
+    if isinstance(metadata, (CreateProjectMetadata, TransferProjectMetadata)):
+        emails.append(metadata.admin_email)
+    if isinstance(metadata, CreateProjectMetadata):
+        emails.extend(metadata.user_emails)
+    return email.lower() in (item.lower() for item in emails)
+
+
+async def _remove_email(database: Database, request: Request, email: str) -> None:
+    """Deletes a pending request that names the email, or removes the email from a
+    decided one"""
+    if request.status == RequestStatus.PENDING:
+        await database.delete_many(Request, {"id": request.id})
+        return
+
+    changes = {}
+    if request.metadata.admin_email.lower() == email.lower():
+        changes["admin_email"] = ""
+    if isinstance(request.metadata, CreateProjectMetadata):
+        changes["user_emails"] = [
+            item
+            for item in request.metadata.user_emails
+            if item.lower() != email.lower()
+        ]
+    metadata = request.metadata.model_copy(update=changes)
+    await database.update_many(
+        Request, {"id": request.id}, {"$set": {"metadata": metadata.model_dump()}}
     )
