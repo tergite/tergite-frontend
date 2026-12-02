@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { GeneralMessage } from "./types";
 import { client } from "./client";
 
@@ -64,6 +64,8 @@ export function getUsersQuery(search: string) {
       });
       return data!;
     },
+    // the last search's users stay listed while the next loads, so a row's dialog stays open
+    placeholderData: keepPreviousData,
     throwOnError: true,
   });
 }

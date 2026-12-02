@@ -310,7 +310,10 @@ test.describe("users on the control panel", () => {
   test("erases a user once the admin confirms", async ({ page, loginAs }) => {
     await Promise.all([waitForApi(page, "GET", "/admin/users/"), loginAs(admin, "admin-control")]);
     const card = page.getByTestId("users-card");
-    await card.getByLabel("Search users by email").fill("john.doe");
+    await Promise.all([
+      waitForApi(page, "GET", "/admin/users/"),
+      card.getByLabel("Search users by email").fill("john.doe"),
+    ]);
     await expect(card.getByText("john.doe@example.com")).toBeVisible();
 
     await card.locator("[data-cy-erase-user='john.doe@example.com']").click();
