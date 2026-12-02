@@ -16,16 +16,17 @@ import asyncio
 import signal
 from datetime import timedelta
 from functools import partial
-from typing import List, Sequence
+from pathlib import Path
+from typing import List, Optional, Sequence
 
 from loguru import logger
 
 import settings
 from libs.storage import Database
-from services import auth, jobs, notices, privacy, requests
+from services import auth, export, jobs, notices, privacy, requests
 from services.external import bcc
 from services.schemas import SCHEMAS
-from utils.config import RetentionConfig
+from utils.config import ExportConfig, RetentionConfig
 from utils.crypto import load_private_key
 from utils.date_time import get_utc_now
 
@@ -46,6 +47,7 @@ def get_tasks(
     database: Database,
     bcc_clients: Sequence[bcc.BccClient],
     retention: RetentionConfig,
+    export_config: Optional[ExportConfig] = None,
 ) -> List[Task]:
     """Gets the tasks the config asks for; finishing erasures is always one
 
@@ -53,6 +55,7 @@ def get_tasks(
         database: the database MSS keeps its data in
         bcc_clients: the clients of every backend
         retention: how long MSS keeps what it no longer needs
+        export_config: where and how often to export; None for no export
 
     Returns:
         the tasks
@@ -110,6 +113,29 @@ def get_tasks(
                 ),
             )
         )
+    if export_config is not None:
+        directory = Path(export_config.directory)
+        tasks.append(
+            Task(
+                "export",
+                interval_seconds=export_config.interval_seconds,
+                run=partial(
+                    export.export_changes,
+                    database,
+                    directory,
+                    batch_size=export_config.batch_size,
+                ),
+            )
+        )
+        tasks.append(
+            Task(
+                "delete old export files",
+                interval_seconds=HOUR,
+                run=partial(
+                    _delete_old_export_files, directory, export_config.keep_days
+                ),
+            )
+        )
     return tasks
 
 
@@ -133,7 +159,12 @@ async def _run() -> None:
         conf=settings.CONFIG.notices,
         is_email_enabled=settings.CONFIG.email is not None,
     )
-    tasks = get_tasks(database, bcc.get_clients(), settings.CONFIG.retention)
+    tasks = get_tasks(
+        database,
+        bcc.get_clients(),
+        settings.CONFIG.retention,
+        export_config=settings.CONFIG.export,
+    )
     logger.info(f"Tergite MSS worker started: {[task.name for task in tasks]}")
     try:
         await run_tasks(database, tasks, stop)
@@ -153,6 +184,11 @@ async def _delete_deleted_projects(database: Database, days: int) -> None:
     """Deletes the records of projects deleted more than the given days ago"""
     before = get_utc_now() - timedelta(days=days)
     await auth.delete_deleted_projects_before(database, before)
+
+
+async def _delete_old_export_files(directory: Path, keep_days: int) -> None:
+    """Deletes the export's files older than keep_days"""
+    export.delete_old_files(directory, keep_days)
 
 
 def _stop_on_signals(stop: asyncio.Event) -> None:

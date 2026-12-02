@@ -84,6 +84,7 @@ expired rows hourly.
 | `bcc_nonces` | the backends' websocket nonces |
 | `erasures` | the users erased, and when each erasure was asked for and completed |
 | `job_deletions` | the jobs MSS deleted, while the export is on, expiring after 30 days |
+| `export_cursors` | how far the export has read each source |
 | `leases` | which process holds each lease, and until when; the worker's is `worker` |
 | `pseudonyms` | the random stand-ins for users and projects in what MSS exports |
 

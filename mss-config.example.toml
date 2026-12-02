@@ -63,6 +63,18 @@ qpu_seconds_low_threshold = 600
 # days a deleted project's record is kept
 # deleted_project_days = 365
 
+[export]
+# Writes pseudonymised job, device and calibration data to JSON Lines files, for a shipper
+# such as `tergdata-client follow` or Vector to send to a warehouse; see docs/export.md.
+# Off while `directory` is unset: MSS then keeps nothing for it.
+# directory = "/var/lib/tergite-mss/export"
+# seconds between writes of what changed; default = 60
+# interval_seconds = 60
+# the most rows read and written at a time; default = 500
+# batch_size = 500
+# days a file is kept, which is how far behind the shipper may fall; default = 7
+# keep_days = 7
+
 [notices]
 # days a notice is kept before the TTL index removes it; default = 90
 retention_days = 90

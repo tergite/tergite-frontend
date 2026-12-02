@@ -15,7 +15,7 @@
 import pytest
 from pydantic import ValidationError
 
-from utils.config import RetentionConfig
+from utils.config import ExportConfig, RetentionConfig
 from worker import get_tasks
 
 
@@ -38,6 +38,18 @@ def test_each_retention_limit_set_adds_its_tasks():
         "erase inactive users",
         "delete decided requests",
         "delete deleted projects",
+    ]
+
+
+def test_an_export_directory_adds_the_export_and_its_cleanup():
+    tasks = get_tasks(
+        None, [], RetentionConfig(), export_config=ExportConfig(directory="exports")
+    )
+
+    assert [task.name for task in tasks] == [
+        "finish erasures",
+        "export",
+        "delete old export files",
     ]
 
 

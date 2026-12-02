@@ -36,6 +36,7 @@ VERBS = frozenset(
     {
         "accept",
         "add",
+        "append",
         "authenticate",
         "authorize",
         "broadcast",

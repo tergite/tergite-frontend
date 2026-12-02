@@ -48,6 +48,7 @@ them daily, and finishes any erasure cut short or missed by a backend hourly.
 | `notices` | `user_id`, `created_by`, `dismissed_by`; names and emails in `title`, `body` and `context`, e.g. `requester_name`, `approver_name`, `admin_email` | telling users about requests and changes | `[notices] retention_days`, default 90 | theirs, and every notice about a request naming them, deleted; removed from `dismissed_by` and `created_by` |
 | `notice_preferences` | `user_id` | the user's email choices | forever | deleted |
 | `requests` | `requester_id` and `requester_name`, `approver_id` and `approver_name`, `target_user_ids`, `reason` (the requester's own text), emails in `metadata` (`admin_email`, `user_emails`) | deciding requests for projects, time and access | forever, or `decided_request_days` after its decision | theirs deleted; removed as approver, target and from metadata; a pending request naming their email deleted |
+| `pseudonyms` | the random stand-in for a user or project; only while `[export]` is set | naming users and projects in the export without their ids | forever | the user's and their personal project's deleted, so their exported rows can no longer be linked to anyone |
 | `erasures` | `user_id` | proving an erasure, and finishing one cut short | forever | it is the record |
 
 `requester_name`, `approver_name` and the names in notices are usernames. These tables hold
@@ -69,6 +70,7 @@ Erasing a user in MSS calls `DELETE /users/{id}` on every backend.
 
 | Where | Personal data | Kept |
 | --- | --- | --- |
+| `[export] directory` | job rows naming users and projects by pseudonym; see [export.md](export.md) | `[export] keep_days`, default 7 |
 | MSS's access log, on standard output, which `config.alloy` ships to Loki | each request's client IP, taken from `X-Forwarded-For` behind a trusted proxy, and its path | Loki's retention |
 | The browser | the auth cookie, `[auth] cookie_name`. The dashboard's local storage holds only the light or dark theme | the cookie until sign-out or `[auth] jwt_ttl` |
 

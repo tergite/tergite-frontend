@@ -118,6 +118,7 @@ logic.
 │   ├── bcc_nonces/      # the backends' websocket nonces
 │   ├── privacy/         # pseudonyms, a user's data, and erasing a user
 │   ├── leases/          # one process at a time doing a piece of work
+│   ├── export/          # pseudonymised job, device and calibration rows, to JSON Lines files
 │   └── external/        # outbound: bcc/ to the backends, email/ to SMTP
 ├── libs/storage/        # Database and its stores; imports no app code
 ├── libs/authlib/        # users and sessions, from fastapi-users (MIT); imports no app code
@@ -177,6 +178,7 @@ request, so a dead mail server cannot fail one.
 | REST conventions and the endpoint map | [docs/api-design.md](docs/api-design.md) |
 | Installing, running and packaging MSS | [docs/deployment.md](docs/deployment.md) |
 | The personal data MSS and its backends hold, and for how long | [docs/privacy.md](docs/privacy.md) |
+| The export to a warehouse: its files and rows | [docs/export.md](docs/export.md) |
 | The dashboard's layout, data flow and conventions | [ui/DESIGN.md](ui/DESIGN.md) |
 
 ## Configuration

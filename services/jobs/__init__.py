@@ -16,10 +16,13 @@ from .dtos import (
     JobCreate,
     JobDeletion,
     JobQuery,
+    JobResult,
     JobStatus,
     JobStatusResponse,
     JobSubmission,
+    JobTimestamps,
     JobUpdate,
+    TimestampPair,
 )
 from .service import (
     cancel_job,
@@ -47,6 +50,9 @@ __all__ = [
     "JobDeletion",
     "delete_jobs",
     "JobQuery",
+    "JobResult",
+    "JobTimestamps",
+    "TimestampPair",
     "JobStatus",
     "JobStatusResponse",
     "JobSubmission",

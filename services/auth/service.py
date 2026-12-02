@@ -14,7 +14,7 @@
 
 import re
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import List, Optional, Sequence, Set
 
 from libs.storage import Database
 from utils.config import AuthConfig, UserRole
@@ -96,6 +96,24 @@ async def update_user(database: Database, user_id: str, changes: UserUpdate) -> 
     return await database.update_one(
         User, {"id": user_id}, {"$set": changes.model_dump()}
     )
+
+
+async def find_excluded_user_ids(
+    database: Database, user_ids: Sequence[str]
+) -> Set[str]:
+    """Finds which of the users excluded themselves from statistics
+
+    Args:
+        database: the database where the users are kept
+        user_ids: the ids of the users
+
+    Returns:
+        the ids of those excluded
+    """
+    users = await database.find(
+        User, {"id": {"$in": list(user_ids)}, "is_excluded_from_statistics": True}
+    )
+    return {user.id for user in users}
 
 
 async def find_inactive_users(database: Database, before: datetime) -> List[User]:
