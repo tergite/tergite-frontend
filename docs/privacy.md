@@ -89,3 +89,21 @@ Erasing a user in MSS calls `DELETE /users/{id}` on every backend.
 | The browser | the auth cookie, `[auth] cookie_name`. The dashboard's local storage holds only the light or dark theme | the cookie until sign-out or `[auth] jwt_ttl` |
 
 MSS's own log messages name no user by email or username.
+
+
+## A record of processing
+
+Article 30 asks the controller for a record of processing. What MSS does fills most of it; the
+rows marked *operator* are the operator's to decide.
+
+| Item | For MSS |
+| --- | --- |
+| Controller and contact | *operator*: `[privacy] controller` and `contact_email` |
+| Purposes | running users' jobs on the quantum backends; accounting QPU time per project; deciding requests for projects, time and access; telling users about them; and, with `[export]`, usage statistics |
+| Lawful basis | *operator*, e.g. a contract or public task for running jobs, and legitimate interest for statistics, which users may object to in Settings |
+| Categories of people | users of the service |
+| Categories of data | as the tables above list |
+| Recipients | the backends MSS runs jobs on; with `[export]`, the warehouse its shipper sends to |
+| Transfers outside the EU/EEA | *operator* |
+| Time limits | as the tables above and the `[retention]` limits say |
+| Security | sign-in through the institution's OAuth provider; app tokens per project; MSS and backends sign their calls to each other with key pairs |

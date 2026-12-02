@@ -88,6 +88,9 @@ checkout, with `VAULT_ADDR` and `VAULT_TOKEN` from the environment.
 
 ## Ship the logs to Grafana Loki
 
+The access log holds each request's client IP, which is personal data; set Loki's retention,
+e.g. `limits_config.retention_period: 744h`, to as long as you need it and no longer.
+
 Install [Grafana Alloy](https://grafana.com/docs/alloy/latest/set-up/install/) beside MSS, with
 this repository's [config.alloy](../config.alloy), which reads `tergite-mss.service`'s journal.
 Set its environment, e.g. in `/etc/default/alloy` on Debian and Ubuntu:
@@ -98,6 +101,21 @@ ENVIRONMENT=production
 GRAFANA_LOKI_URL=http://loki.example.com:3100/loki/api/v1/push
 LOKI_LOGGER_ID=<some-id>
 ```
+
+## Export to a warehouse
+
+The export is off until `[export] directory` is set; see [export.md](export.md). Give the
+service account the directory, then run a shipper beside MSS. For tergite-data:
+
+```shell
+tergdata-client register --name mss-export --warehouse https://warehouse.lab:8443 \
+  --token <token> --ca-fingerprint <sha256>
+tergdata-client follow /var/lib/tergite-mss/export --name mss-export \
+  --warehouse https://warehouse.lab:8443 --source-prefix mss_
+```
+
+The connector needs write on `mss_jobs`, `mss_job_deletions`, `mss_devices` and
+`mss_calibrations`. The tergite-data client's README has a systemd unit for `follow`.
 
 ## What the packages contain
 

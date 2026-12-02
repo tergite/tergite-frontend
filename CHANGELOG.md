@@ -10,6 +10,22 @@ their entries are merged here, the dashboard's marked `Dashboard:` and the repos
 
 ## [Unreleased]
 
+### Added
+
+- Added `GET /me/data` and `DELETE /me/`, so a user can download everything MSS holds about them and erase their
+  account, and `DELETE /admin/users/{id}` for admins, where before a user could only be removed by hand in the database;
+  erasing also tells every backend, retrying one that is down
+- Added a worker that `mss start` runs beside the server, or `mss work` alone, which finishes erasures and enforces the
+  new `[retention]` limits on inactive accounts, decided requests and deleted projects; each is off unless set
+- Added the `[export]` section, off unless set, which writes pseudonymised job, device and calibration rows to JSON
+  Lines files for a shipper such as `tergdata-client follow` to send to a warehouse; see docs/export.md
+- Added `PATCH /me/profile`, where a user leaves themselves out of the export's statistics, and `last_active_at` on
+  users, set at sign-in and by app tokens
+- Added `GET /privacy` and the `[privacy]` section, naming who answers for the data and the retention in force
+- Dashboard: Added a "Your data" card in Settings to download data, opt out of statistics and delete the account, a
+  Users card in the control panel to see when each user was last active and erase one, and a public page on how data
+  is handled, linked from the login page and the footer
+
 ## [2026.11.0] - 2026-12-02
 
 This is part of the tergite release v2026.11.0.
