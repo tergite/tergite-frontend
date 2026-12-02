@@ -12,14 +12,24 @@
 
 """What MSS keeps about people, and how it lets them go"""
 
-from .dtos import Erasure, Pseudonym
+from .dtos import (
+    Erasure,
+    ErasureConfirmation,
+    OAuthAccountRead,
+    Pseudonym,
+    UserData,
+)
 from .exc import UserAdministersProjectsError
-from .service import delete_pseudonyms, erase_user, get_pseudonym
+from .service import delete_pseudonyms, erase_user, get_pseudonym, get_user_data
 
 SCHEMAS = (Erasure, Pseudonym)
 
 __all__ = [
     "Erasure",
+    "ErasureConfirmation",
+    "OAuthAccountRead",
+    "UserData",
+    "get_user_data",
     "Pseudonym",
     "SCHEMAS",
     "UserAdministersProjectsError",

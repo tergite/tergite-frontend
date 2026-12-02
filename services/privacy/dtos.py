@@ -13,11 +13,15 @@
 """The records the privacy service keeps"""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from libs.storage import Id, Schema, StorageSpec
+from services.auth import AppToken, AppTokenRead, Project, ProjectRead, User, UserRead
+from services.jobs import Job
+from services.notices import Notice, NoticeTypeId
+from services.requests import Request
 from utils.date_time import get_utc_now
 
 
@@ -46,3 +50,72 @@ class Erasure(Schema):
     requested_at: datetime = Field(default_factory=get_utc_now)
     pending_backends: List[str] = Field(default_factory=list)
     completed_at: Optional[datetime] = None
+
+
+class OAuthAccountRead(BaseModel):
+    """An OAuth account a user signs in with, without its tokens"""
+
+    oauth_name: str
+    account_id: str
+    account_email: str
+
+
+class UserData(BaseModel):
+    """Everything MSS holds about a user, as they may download it"""
+
+    profile: UserRead
+    oauth_accounts: List[OAuthAccountRead]
+    projects: List[ProjectRead]
+    app_tokens: List[AppTokenRead]
+    jobs: List[Job]
+    requests: List[Request]
+    notices: List[Notice]
+    email_preferences: Dict[NoticeTypeId, bool]
+
+    @classmethod
+    def from_records(
+        cls,
+        user: User,
+        projects: List[Project],
+        app_tokens: List[AppToken],
+        jobs: List[Job],
+        requests: List[Request],
+        notices: List[Notice],
+        email_preferences: Dict[NoticeTypeId, bool],
+    ) -> "UserData":
+        """Gets the user's data from the records MSS holds about them
+
+        Args:
+            user: the user
+            projects: the projects they are a member of
+            app_tokens: their app tokens
+            jobs: their jobs
+            requests: the requests they made
+            notices: the notices addressed to them
+            email_preferences: whether they want emails, by notice type
+
+        Returns:
+            the user's data, each record in the shape the user may see
+        """
+        return cls(
+            profile=UserRead.model_validate(user),
+            oauth_accounts=[
+                OAuthAccountRead.model_validate(account, from_attributes=True)
+                for account in user.oauth_accounts
+            ],
+            projects=[
+                ProjectRead.model_validate(project, from_attributes=True)
+                for project in projects
+            ],
+            app_tokens=[AppTokenRead.model_validate(token) for token in app_tokens],
+            jobs=jobs,
+            requests=requests,
+            notices=notices,
+            email_preferences=email_preferences,
+        )
+
+
+class ErasureConfirmation(BaseModel):
+    """A user's confirmation that they want their account erased: their own email"""
+
+    email: str

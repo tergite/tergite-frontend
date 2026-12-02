@@ -481,6 +481,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Erase User
+         * @description Erases the user from MSS and its backends
+         *
+         *     Repeating it finishes an erasure that was cut short, or that a backend missed.
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         bcc_clients: the clients of every backend
+         *         requester: the superuser making the request; anyone else gets a 403
+         *         user_id: the id of the user
+         *
+         *     Raises:
+         *         NotFoundError (404): there is no such user
+         *         UserAdministersProjectsError (409): the user administers projects other than
+         *             their personal one
+         */
+        delete: operations["erase_user_admin_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/app/{provider}/authorize": {
         parameters: {
             query?: never;
@@ -1142,6 +1175,64 @@ export interface paths {
          *         ValidationError: the document does not satisfy the schema passed
          */
         get: operations["get_job_status_jobs__job_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Erase Me
+         * @description Erases the current user from MSS and its backends, and signs them out
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         bcc_clients: the clients of every backend
+         *         user: the current user
+         *         confirmation: the user's own email, to show they mean it
+         *
+         *     Raises:
+         *         InvalidInputError (400): the email is not the user's
+         *         UserAdministersProjectsError (409): the user administers projects other than
+         *             their personal one
+         */
+        delete: operations["erase_me_me__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Data
+         * @description Gets everything MSS holds about the current user, for them to download
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         user: the current user
+         *
+         *     Returns:
+         *         their profile, projects, app tokens, jobs, requests, notices and preferences
+         */
+        get: operations["get_my_data_me_data_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2216,6 +2307,14 @@ export interface components {
          */
         EmailStatus: "not-applicable" | "pending" | "sending" | "sent" | "failed";
         /**
+         * ErasureConfirmation
+         * @description A user's confirmation that they want their account erased: their own email
+         */
+        ErasureConfirmation: {
+            /** Email */
+            email: string;
+        };
+        /**
          * GateDefcal
          * @description A gate's calibrated pulses, as an OpenPulse defcal, which a job may override
          */
@@ -2513,6 +2612,18 @@ export interface components {
         OAuth2AuthorizeResponse: {
             /** Authorization Url */
             authorization_url: string;
+        };
+        /**
+         * OAuthAccountRead
+         * @description An OAuth account a user signs in with, without its tokens
+         */
+        OAuthAccountRead: {
+            /** Account Email */
+            account_email: string;
+            /** Account Id */
+            account_id: string;
+            /** Oauth Name */
+            oauth_name: string;
         };
         /** PaginatedListResponse[AuthProvider] */
         PaginatedListResponse_AuthProvider_: {
@@ -3056,6 +3167,29 @@ export interface components {
             finished?: string | null;
             /** Started */
             started?: string | null;
+        };
+        /**
+         * UserData
+         * @description Everything MSS holds about a user, as they may download it
+         */
+        UserData: {
+            /** App Tokens */
+            app_tokens: components["schemas"]["AppTokenRead"][];
+            /** Email Preferences */
+            email_preferences: {
+                [key: string]: boolean;
+            };
+            /** Jobs */
+            jobs: components["schemas"]["Job"][];
+            /** Notices */
+            notices: components["schemas"]["Notice"][];
+            /** Oauth Accounts */
+            oauth_accounts: components["schemas"]["OAuthAccountRead"][];
+            profile: components["schemas"]["UserRead"];
+            /** Projects */
+            projects: components["schemas"]["ProjectRead"][];
+            /** Requests */
+            requests: components["schemas"]["Request"][];
         };
         /**
          * UserRead
@@ -3687,6 +3821,35 @@ export interface operations {
                 content: {
                     "application/json": string[];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_user_admin_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4579,6 +4742,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_me_me__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErasureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_data_me_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserData"];
                 };
             };
         };

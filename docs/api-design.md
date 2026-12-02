@@ -49,13 +49,13 @@ endpoints. For contributors adding or changing routes.
 | Prefix | Auth | Notes |
 | --- | --- | --- |
 | `/auth/{provider}/…` | none | `authorize`, `auto-authorize`, `callback`; plus `GET /auth/providers/` and `POST /auth/logout`. There is no password login. |
-| `/me` | JWT | the current user: `/me/profile`, `/me/jobs/`, `/me/projects/…`, `/me/tokens/…`, `/me/requests/…`, `/me/notices/…` |
+| `/me` | JWT | the current user: `/me/profile`, `/me/jobs/`, `/me/projects/…`, `/me/tokens/…`, `/me/requests/…`, `/me/notices/…`; `GET /me/data` downloads everything MSS holds about them, and `DELETE /me/` erases them |
 | `/devices` | app token, or none for reads | `GET /`, `GET /{name}`, `WS /ws/{name}` |
 | `/calibrations` | none for reads | `GET /`, `GET /{name}` |
 | `/jobs` | app token (strict on `POST`) | list, get, `/{id}/status`, create, `/{id}/cancel`, delete. Reads return only the token user's jobs (and jobs with no recorded submitter) unless the user is an admin. |
 | `/bookings/{backend}` | JWT | forwarded to the backend: create, cancel, list, `/config` |
 | `/counts` | JWT | `/notices`; `/job-submitters` (superusers only) |
-| `/admin` | superuser | `/projects/…`, `/users/emails/`, `/notices/…`, and the backend's `/bcc/users/{backend}/…`, `/bcc/recalibration/{backend}/…`, `/bcc/switch/{backend}/on|off` |
+| `/admin` | superuser | `/projects/…`, `/users/emails/`, `DELETE /users/{id}` to erase a user, `/notices/…`, and the backend's `/bcc/users/{backend}/…`, `/bcc/recalibration/{backend}/…`, `/bcc/switch/{backend}/on|off` |
 | `/health` | none | 200 while MSS runs |
 
 JWT and app tokens are explained in [auth.md](auth.md#how-it-works-in-mss). Interactive docs

@@ -19,14 +19,45 @@ from loguru import logger
 
 from libs.storage import Database, DuplicateKeyError, Id
 from services import auth, jobs, notices, requests
+from services.auth import AppTokenQuery, ProjectQuery, User
 from services.external.bcc import BccClient
+from services.jobs import JobQuery
+from services.notices import NoticeQuery
 from utils.date_time import get_utc_now
 from utils.exc import BccHttpError, NotFoundError, ServiceUnavailableError
 
-from .dtos import Erasure, Pseudonym
+from .dtos import Erasure, Pseudonym, UserData
 from .exc import UserAdministersProjectsError
 
 PSEUDONYM_BYTES = 16
+
+
+async def get_user_data(database: Database, user: User) -> UserData:
+    """Gets everything MSS holds about the user, for them to download
+
+    Args:
+        database: the database MSS keeps its data in
+        user: the user
+
+    Returns:
+        their profile, projects, app tokens, jobs, requests, notices and preferences
+    """
+    user_id = str(user.id)
+    return UserData.from_records(
+        user,
+        projects=await auth.find_projects(database, ProjectQuery(), member_id=user_id),
+        app_tokens=await auth.find_app_tokens(database, user_id, AppTokenQuery()),
+        jobs=await jobs.get_latest_many(
+            database, JobQuery(), user_id=user_id, sort=["-created_at"]
+        ),
+        requests=await requests.get_many(database, user_id, role="requester"),
+        notices=await notices.find_many(
+            database,
+            NoticeQuery(user_id=user_id, should_include_dismissed=True),
+            sort=["-created_at"],
+        ),
+        email_preferences=await notices.get_email_preferences(database, user_id),
+    )
 
 
 async def erase_user(

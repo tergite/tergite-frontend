@@ -14,6 +14,7 @@
 
 from fastapi import APIRouter
 
+from .account import router as account_router
 from .jobs import router as jobs_router
 from .notices import router as notices_router
 from .profile import router as profile_router
@@ -31,3 +32,4 @@ router.include_router(requests_router, prefix="/requests", tags=["user-requests"
 router.include_router(notices_router, prefix="/notices", tags=["notices"])
 router.include_router(jobs_router, prefix="/jobs", tags=["jobs"])
 router.include_router(profile_router, prefix="/profile", tags=["profile"])
+router.include_router(account_router, tags=["profile"])

@@ -1153,6 +1153,20 @@
         "title": "EmailStatus",
         "type": "string"
       },
+      "ErasureConfirmation": {
+        "description": "A user's confirmation that they want their account erased: their own email",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ErasureConfirmation",
+        "type": "object"
+      },
       "GateDefcal": {
         "description": "A gate's calibrated pulses, as an OpenPulse defcal, which a job may override",
         "properties": {
@@ -1998,6 +2012,30 @@
           "authorization_url"
         ],
         "title": "OAuth2AuthorizeResponse",
+        "type": "object"
+      },
+      "OAuthAccountRead": {
+        "description": "An OAuth account a user signs in with, without its tokens",
+        "properties": {
+          "account_email": {
+            "title": "Account Email",
+            "type": "string"
+          },
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "oauth_name": {
+            "title": "Oauth Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oauth_name",
+          "account_id",
+          "account_email"
+        ],
+        "title": "OAuthAccountRead",
         "type": "object"
       },
       "PaginatedListResponse_AuthProvider_": {
@@ -3475,6 +3513,78 @@
         "title": "TimestampPair",
         "type": "object"
       },
+      "UserData": {
+        "description": "Everything MSS holds about a user, as they may download it",
+        "properties": {
+          "app_tokens": {
+            "items": {
+              "$ref": "#/components/schemas/AppTokenRead"
+            },
+            "title": "App Tokens",
+            "type": "array"
+          },
+          "email_preferences": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/NoticeTypeId"
+            },
+            "title": "Email Preferences",
+            "type": "object"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "oauth_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/OAuthAccountRead"
+            },
+            "title": "Oauth Accounts",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/UserRead"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRead"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/Request"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "oauth_accounts",
+          "projects",
+          "app_tokens",
+          "jobs",
+          "requests",
+          "notices",
+          "email_preferences"
+        ],
+        "title": "UserData",
+        "type": "object"
+      },
       "UserRead": {
         "description": "A user as shown to the user",
         "properties": {
@@ -4811,6 +4921,51 @@
           }
         ],
         "summary": "Get User Emails",
+        "tags": [
+          "users",
+          "users"
+        ]
+      }
+    },
+    "/admin/users/{user_id}": {
+      "delete": {
+        "description": "Erases the user from MSS and its backends\n\nRepeating it finishes an erasure that was cut short, or that a backend missed.\n\nArgs:\n    database: the database MSS keeps its data in\n    bcc_clients: the clients of every backend\n    requester: the superuser making the request; anyone else gets a 403\n    user_id: the id of the user\n\nRaises:\n    NotFoundError (404): there is no such user\n    UserAdministersProjectsError (409): the user administers projects other than\n        their personal one",
+        "operationId": "erase_user_admin_users__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Erase User",
         "tags": [
           "users",
           "users"
@@ -7170,6 +7325,79 @@
         "summary": "Get Job Status",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/me/": {
+      "delete": {
+        "description": "Erases the current user from MSS and its backends, and signs them out\n\nArgs:\n    database: the database MSS keeps its data in\n    bcc_clients: the clients of every backend\n    user: the current user\n    confirmation: the user's own email, to show they mean it\n\nRaises:\n    InvalidInputError (400): the email is not the user's\n    UserAdministersProjectsError (409): the user administers projects other than\n        their personal one",
+        "operationId": "erase_me_me__delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasureConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Erase Me",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/me/data": {
+      "get": {
+        "description": "Gets everything MSS holds about the current user, for them to download\n\nArgs:\n    database: the database MSS keeps its data in\n    user: the current user\n\nReturns:\n    their profile, projects, app tokens, jobs, requests, notices and preferences",
+        "operationId": "get_my_data_me_data_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get My Data",
+        "tags": [
+          "profile"
         ]
       }
     },
