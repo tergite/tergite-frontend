@@ -173,6 +173,7 @@ request, so a dead mail server cannot fail one.
 | The `Database`, schemas, queries, MongoDB and SQL, migrations | [docs/storage.md](docs/storage.md) |
 | REST conventions and the endpoint map | [docs/api-design.md](docs/api-design.md) |
 | Installing, running and packaging MSS | [docs/deployment.md](docs/deployment.md) |
+| The personal data MSS and its backends hold, and for how long | [docs/privacy.md](docs/privacy.md) |
 | The dashboard's layout, data flow and conventions | [ui/DESIGN.md](ui/DESIGN.md) |
 
 ## Configuration
