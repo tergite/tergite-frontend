@@ -22,6 +22,7 @@ from tests._utils.env import TEST_MONGODB_URL
 
 _SEVERITY_REVISION = "b109440758fe"
 _CONTEXT_CLASS_REVISION = "01f3a918b5dd"
+_LAST_ACTIVE_REVISION = "d0388b8d45d2"
 
 
 @pytest.fixture
@@ -84,6 +85,19 @@ def test_notice_templates_lose_their_context_class(database):
     assert _CONTEXT_CLASS_REVISION in upgrade(database)
 
     assert "context_cls_path" not in database.notice_templates.find_one()
+
+
+def test_existing_users_count_as_active_at_the_upgrade_and_lose_it_on_rollback(
+    database,
+):
+    database.auth_users.insert_one({"email": "ann.doe@example.com"})
+
+    assert _LAST_ACTIVE_REVISION in upgrade(database)
+    upgraded = database.auth_users.find_one()
+    rollback(database, _LAST_ACTIVE_REVISION)
+
+    assert upgraded["last_active_at"] is not None
+    assert "last_active_at" not in database.auth_users.find_one()
 
 
 def test_upgrade_refuses_a_migration_named_after_no_alembic_revision(

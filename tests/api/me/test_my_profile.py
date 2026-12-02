@@ -42,6 +42,7 @@ def test_view_my_user_profile(user, cookies, client):
             "is_verified": user["is_verified"],
             "is_superuser": UserRole.ADMIN in user["roles"],
             "roles": sorted(user.get("roles")),
+            "last_active_at": None,
         }
 
         assert response.status_code == 200

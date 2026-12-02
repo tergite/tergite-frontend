@@ -13,15 +13,20 @@
 """The auth service's startup, what it tells about users, and erasing one"""
 
 import re
+from datetime import timedelta
 from typing import List, Optional
 
 from libs.storage import Database
 from utils.config import AuthConfig, UserRole
+from utils.date_time import get_utc_now
 
 from . import providers
 from .app_tokens import service as app_tokens
 from .projects import service as projects
 from .users.dtos import Role, User
+
+# a user is marked active at most once in this long, so using a token writes rarely
+ACTIVITY_PRECISION = timedelta(days=1)
 
 
 async def on_startup(database: Database, conf: AuthConfig) -> None:
@@ -45,6 +50,35 @@ async def ensure_roles(database: Database) -> None:
         await database.update_one(
             Role, {"name": role}, {"$set": {"name": role}}, should_upsert=True
         )
+
+
+async def on_sign_in(database: Database, user: User, qpu_seconds: float) -> None:
+    """Readies a user who has just signed in: marks them active and makes sure they
+    have their personal project
+
+    Args:
+        database: the database where the users and projects are kept
+        user: the user who signed in
+        qpu_seconds: the QPU seconds a new personal project starts with
+    """
+    await mark_active(database, user)
+    await projects.ensure_personal_project(database, user, qpu_seconds)
+
+
+async def mark_active(database: Database, user: User) -> None:
+    """Records that the user is active now, unless it was recorded within the last day
+
+    Args:
+        database: the database where the users are kept
+        user: the user who signed in or used an app token
+    """
+    now = get_utc_now()
+    if (
+        user.last_active_at is not None
+        and now - user.last_active_at < ACTIVITY_PRECISION
+    ):
+        return
+    await database.update_one(User, {"id": user.id}, {"$set": {"last_active_at": now}})
 
 
 async def get_user_emails(

@@ -64,6 +64,8 @@ from .service import (
     erase_user,
     get_user,
     get_user_emails,
+    mark_active,
+    on_sign_in,
     on_startup,
 )
 from .users import OAuthAccount, Role, User, UserRead
@@ -101,6 +103,8 @@ __all__ = [
     "on_startup",
     "get_user_emails",
     "get_user",
+    "mark_active",
+    "on_sign_in",
     "erase_user",
     "find_shared_projects_of_admin",
     "get_personal_project_id",

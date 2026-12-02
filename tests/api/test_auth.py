@@ -25,6 +25,7 @@ from tests._utils.auth import (
     TEST_GITHUB_PROFILE,
     TEST_SUPERUSER_EMAIL,
     TEST_USER_EMAIL,
+    TEST_USER_ID,
     is_valid_jwt,
 )
 from tests._utils.oauth import TEST_NEXT_COOKIE_URL
@@ -424,3 +425,22 @@ def _get_personal_project(db, user_id: str) -> Optional[Project]:
         the personal project or None if the user has none
     """
     return db.get(Project, derive_id(user_id, namespace="project"))
+
+
+def test_signing_in_marks_the_user_active(client, github_user, cookie_oauth_state, db):
+    with client as client:
+        client.get(
+            f"/auth/github/callback?code=test&state={cookie_oauth_state}",
+            follow_redirects=False,
+        )
+
+    user = db.find_one(User, {"email": TEST_GITHUB_PROFILE["email"]})
+    assert user.last_active_at is not None
+
+
+def test_using_an_app_token_marks_its_user_active(client, app_token_header, db):
+    with client as client:
+        client.get("/jobs/", headers=app_token_header)
+
+    user = db.get(User, TEST_USER_ID)
+    assert user.last_active_at is not None

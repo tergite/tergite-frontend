@@ -3218,6 +3218,8 @@ export interface components {
              * @default false
              */
             is_verified: boolean;
+            /** Last Active At */
+            last_active_at?: string | null;
             /**
              * Roles
              * @default []

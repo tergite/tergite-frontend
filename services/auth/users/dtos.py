@@ -12,6 +12,7 @@
 
 """The users: who they are, the roles they hold, and the OAuth accounts they sign in with"""
 
+from datetime import datetime
 from typing import List, Optional, Set
 
 from pydantic import Field
@@ -53,6 +54,8 @@ class User(Schema):
     is_verified: bool = False
     oauth_accounts: List[OAuthAccount] = Field(default_factory=list)
     roles: Set[UserRole] = {UserRole.USER}
+    # when they last signed in or used an app token, to the day
+    last_active_at: Optional[datetime] = None
 
     @property
     def is_superuser(self) -> bool:
@@ -69,3 +72,4 @@ class UserRead(BaseUser):
     """A user as shown to the user"""
 
     roles: Set[UserRole] = set()
+    last_active_at: Optional[datetime] = None
