@@ -8,9 +8,11 @@ import {
 import { noticePreferencesQuery } from "@/lib/api/notices";
 import { loadOrRedirectIfAuthErr } from "@/lib/loaders";
 import { QueryClient } from "@tanstack/react-query";
+import { currentUserQuery } from "@/lib/api/auth";
 import {
   NotificationPreferencesForm,
 } from "./components/notification-preferences-form";
+import { YourData } from "./components/your-data";
 
 export function Settings() {
   return (
@@ -27,6 +29,17 @@ export function Settings() {
           <NotificationPreferencesForm />
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Your data</CardTitle>
+          <CardDescription>
+            What this service holds about you, and your say over it.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <YourData />
+        </CardContent>
+      </Card>
     </main>
   );
 }
@@ -35,6 +48,7 @@ export function Settings() {
 export function loader(queryClient: QueryClient) {
   return loadOrRedirectIfAuthErr(async () => {
     await queryClient.ensureQueryData(noticePreferencesQuery);
+    await queryClient.ensureQueryData(currentUserQuery);
     return {};
   });
 }

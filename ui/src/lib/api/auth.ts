@@ -29,3 +29,30 @@ export async function logout(queryClient: QueryClient, appState: AppState) {
   queryClient.clear();
   await client.POST("/auth/logout");
 }
+
+/** Sets whether the current user's jobs are exported without naming them */
+export async function setExcludedFromStatistics(isExcluded: boolean) {
+  const { data } = await client.PATCH("/me/profile", {
+    body: { is_excluded_from_statistics: isExcluded },
+  });
+  return data!;
+}
+
+/** Everything MSS holds about the current user, as the JSON they may download */
+export async function getMyData(): Promise<Blob> {
+  const { data } = await client.GET("/me/data");
+  return new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json",
+  });
+}
+
+/** Erases the current user, who confirms with their own email, and clears the app */
+export async function eraseMe(
+  email: string,
+  queryClient: QueryClient,
+  appState: AppState,
+) {
+  await client.DELETE("/me/", { body: { email } });
+  appState.clear();
+  queryClient.clear();
+}
