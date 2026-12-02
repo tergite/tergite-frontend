@@ -14,8 +14,9 @@
 
 from fastapi import APIRouter
 
-from api.dependencies import CurrentUserDep
-from services.auth import UserRead
+from api.dependencies import CurrentUserDep, DatabaseDep
+from services import auth
+from services.auth import UserRead, UserUpdate
 
 router = APIRouter()
 
@@ -31,3 +32,22 @@ async def get_my_user_profile(user: CurrentUserDep):
         the user's profile
     """
     return UserRead.model_validate(user)
+
+
+@router.patch("", response_model=UserRead)
+async def update_my_user_profile(
+    database: DatabaseDep, user: CurrentUserDep, changes: UserUpdate
+) -> UserRead:
+    """Changes what the current user may change in their profile: whether their jobs are
+    exported without them
+
+    Args:
+        database: the database where the users are kept
+        user: the current logged-in user
+        changes: the new values
+
+    Returns:
+        the user's profile, changed
+    """
+    updated = await auth.update_user(database, str(user.id), changes)
+    return UserRead.model_validate(updated)

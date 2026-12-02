@@ -13,6 +13,7 @@ operator opts into, deletes it.
 | Right | How |
 | --- | --- |
 | Access and portability | `GET /me/data` returns, as JSON, everything below that is about the user, without their tokens or password hash |
+| Objection to statistics | `PATCH /me/profile` with `is_excluded_from_statistics`: their jobs are exported without them |
 | Erasure | `DELETE /me/`, with the user's own email as confirmation, or `DELETE /admin/users/{id}` by an admin. It is refused, naming the projects, while the user administers a project other than their personal one |
 
 An erasure is recorded in `erasures` (the user's id, and when it was asked for and
@@ -39,7 +40,7 @@ them daily, and finishes any erasure cut short or missed by a backend hourly.
 
 | Table | Personal data | Why | Kept | On erasure |
 | --- | --- | --- | --- | --- |
-| `auth_users` | `email`; each OAuth account's `account_id`, `account_email`, `access_token` and `refresh_token`; `hashed_password`, a random one on users from before OAuth-only sign-in; `last_active_at`, the day they last signed in or used an app token | signing in; addressing notice emails; telling inactive accounts apart | forever, or `inactive_user_days` without activity | deleted |
+| `auth_users` | `email`; each OAuth account's `account_id`, `account_email`, `access_token` and `refresh_token`; `hashed_password`, a random one on users from before OAuth-only sign-in; `last_active_at`, the day they last signed in or used an app token; `is_excluded_from_statistics`, their choice | signing in; addressing notice emails; telling inactive accounts apart | forever, or `inactive_user_days` without activity | deleted |
 | `auth_app_tokens` | `user_id`, `title` (the user's own text), `token` | authenticating the SDK | until the user deletes the token; an expired token stays | the user's deleted |
 | `auth_projects` | `admin_id`, `user_ids`; a personal project's `name` is its owner's username, the part of their email before the `@`; `description` (the requester's own text) | access to QPU time | while the project exists | their personal project deleted; removed from the others' members |
 | `deleted_auth_projects` | as `auth_projects` | keeping a deleted project's record | forever, or `deleted_project_days` | those they administered deleted; removed from the others' members |

@@ -15,7 +15,7 @@
 from datetime import datetime
 from typing import List, Optional, Set
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from libs.authlib import BaseOAuthAccount, BaseUser
 from libs.storage import Id, Schema, StorageSpec, generate_id
@@ -56,6 +56,8 @@ class User(Schema):
     roles: Set[UserRole] = {UserRole.USER}
     # when they last signed in or used an app token, to the day
     last_active_at: Optional[datetime] = None
+    # whether their jobs are exported without them
+    is_excluded_from_statistics: bool = False
 
     @property
     def is_superuser(self) -> bool:
@@ -73,3 +75,10 @@ class UserRead(BaseUser):
 
     roles: Set[UserRole] = set()
     last_active_at: Optional[datetime] = None
+    is_excluded_from_statistics: bool = False
+
+
+class UserUpdate(BaseModel):
+    """What a user may change in their own profile"""
+
+    is_excluded_from_statistics: bool

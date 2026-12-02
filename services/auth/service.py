@@ -24,7 +24,7 @@ from . import providers
 from .app_tokens import service as app_tokens
 from .projects import service as projects
 from .projects.dtos import DeletedProject
-from .users.dtos import Role, User
+from .users.dtos import Role, User, UserUpdate
 
 # a user is marked active at most once in this long, so using a token writes rarely
 ACTIVITY_PRECISION = timedelta(days=1)
@@ -80,6 +80,22 @@ async def mark_active(database: Database, user: User) -> None:
     ):
         return
     await database.update_one(User, {"id": user.id}, {"$set": {"last_active_at": now}})
+
+
+async def update_user(database: Database, user_id: str, changes: UserUpdate) -> User:
+    """Changes what a user may change in their own profile
+
+    Args:
+        database: the database where the users are kept
+        user_id: the id of the user
+        changes: the new values
+
+    Returns:
+        the user, changed
+    """
+    return await database.update_one(
+        User, {"id": user_id}, {"$set": changes.model_dump()}
+    )
 
 
 async def find_inactive_users(database: Database, before: datetime) -> List[User]:

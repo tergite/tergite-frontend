@@ -3604,6 +3604,11 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "is_excluded_from_statistics": {
+            "default": false,
+            "title": "Is Excluded From Statistics",
+            "type": "boolean"
+          },
           "is_superuser": {
             "default": false,
             "title": "Is Superuser",
@@ -3654,6 +3659,20 @@
         ],
         "title": "UserRole",
         "type": "string"
+      },
+      "UserUpdate": {
+        "description": "What a user may change in their own profile",
+        "properties": {
+          "is_excluded_from_statistics": {
+            "title": "Is Excluded From Statistics",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_excluded_from_statistics"
+        ],
+        "title": "UserUpdate",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -8289,6 +8308,54 @@
           }
         ],
         "summary": "Get My User Profile",
+        "tags": [
+          "profile"
+        ]
+      },
+      "patch": {
+        "description": "Changes what the current user may change in their profile: whether their jobs are\nexported without them\n\nArgs:\n    database: the database where the users are kept\n    user: the current logged-in user\n    changes: the new values\n\nReturns:\n    the user's profile, changed",
+        "operationId": "update_my_user_profile_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update My User Profile",
         "tags": [
           "profile"
         ]

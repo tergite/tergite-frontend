@@ -69,8 +69,9 @@ from .service import (
     mark_active,
     on_sign_in,
     on_startup,
+    update_user,
 )
-from .users import OAuthAccount, Role, User, UserRead
+from .users import OAuthAccount, Role, User, UserRead, UserUpdate
 from .utils import get_oauth2_client
 
 SCHEMAS = (AppToken, Project, DeletedProject, Role, User)
@@ -78,6 +79,8 @@ SCHEMAS = (AppToken, Project, DeletedProject, Role, User)
 __all__ = [
     "SCHEMAS",
     "UserRead",
+    "UserUpdate",
+    "update_user",
     "User",
     "Role",
     "OAuthAccount",

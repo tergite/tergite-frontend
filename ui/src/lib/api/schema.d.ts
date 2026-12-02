@@ -1570,7 +1570,20 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update My User Profile
+         * @description Changes what the current user may change in their profile: whether their jobs are
+         *     exported without them
+         *
+         *     Args:
+         *         database: the database where the users are kept
+         *         user: the current logged-in user
+         *         changes: the new values
+         *
+         *     Returns:
+         *         the user's profile, changed
+         */
+        patch: operations["update_my_user_profile_me_profile_patch"];
         trace?: never;
     };
     "/me/projects/": {
@@ -3209,6 +3222,11 @@ export interface components {
              */
             is_active: boolean;
             /**
+             * Is Excluded From Statistics
+             * @default false
+             */
+            is_excluded_from_statistics: boolean;
+            /**
              * Is Superuser
              * @default false
              */
@@ -3232,6 +3250,14 @@ export interface components {
          * @enum {string}
          */
         UserRole: "user" | "researcher" | "admin" | "partner" | "system";
+        /**
+         * UserUpdate
+         * @description What a user may change in their own profile
+         */
+        UserUpdate: {
+            /** Is Excluded From Statistics */
+            is_excluded_from_statistics: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5157,6 +5183,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRead"];
+                };
+            };
+        };
+    };
+    update_my_user_profile_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
