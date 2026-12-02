@@ -2199,6 +2199,11 @@ export interface components {
         Device: {
             /** Basis Gates */
             basis_gates: string[];
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at?: string;
             /** Characterized */
             characterized: boolean;
             /** Coordinates */
@@ -2383,6 +2388,11 @@ export interface components {
             calibration_date: string;
             /** Cancellation Reason */
             cancellation_reason?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at?: string;
             /** Created At */
             created_at?: string | null;
             /** Device */
@@ -4482,6 +4492,7 @@ export interface operations {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 name?: string | null;
                 version?: string | null;
                 number_of_qubits?: number | null;
@@ -4567,6 +4578,7 @@ export interface operations {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 device?: string | null;
                 calibration_date?: string | null;
                 id?: string | null;
@@ -4831,6 +4843,7 @@ export interface operations {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 device?: string | null;
                 calibration_date?: string | null;
                 id?: string | null;

@@ -374,13 +374,15 @@ def test_create_wrong_url(db, client, payload: Dict[str, Any], user_jwt_cookie):
 
 
 def _get_stored_values(db, schema) -> List[Dict[str, Any]]:
-    """Gets the stored records of the schema as JSON values, without their ids"""
+    """Gets the stored records of the schema as JSON values, without their ids or the
+    changed_at MSS stamps logs with"""
     return [
-        record.model_dump(mode="json", exclude={"id"}) for record in db.find(schema)
+        record.model_dump(mode="json", exclude={"id", "changed_at"})
+        for record in db.find(schema)
     ]
 
 
 def _get_values(schema, document: Dict[str, Any]) -> Dict[str, Any]:
     """Gets a document as JSON values of a record of the schema, without its id"""
     record = to_record(schema, {**document, "id": generate_id()})
-    return record.model_dump(mode="json", exclude={"id"})
+    return record.model_dump(mode="json", exclude={"id", "changed_at"})

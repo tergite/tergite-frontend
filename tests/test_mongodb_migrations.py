@@ -12,6 +12,7 @@
 """MongoDB's migrations apply once, in Alembic's order, and roll back"""
 
 import shutil
+from datetime import datetime
 
 import pytest
 from pymongo import MongoClient
@@ -23,6 +24,7 @@ from tests._utils.env import TEST_MONGODB_URL
 _SEVERITY_REVISION = "b109440758fe"
 _CONTEXT_CLASS_REVISION = "01f3a918b5dd"
 _LAST_ACTIVE_REVISION = "d0388b8d45d2"
+_CHANGED_AT_REVISION = "998fef18bfa0"
 
 
 @pytest.fixture
@@ -98,6 +100,22 @@ def test_existing_users_count_as_active_at_the_upgrade_and_lose_it_on_rollback(
 
     assert upgraded["last_active_at"] is not None
     assert "last_active_at" not in database.auth_users.find_one()
+
+
+def test_jobs_changed_before_the_upgrade_are_ordered_by_their_updated_at(database):
+    database.jobs.insert_many(
+        [
+            {"job_id": "dated", "updated_at": "2026-01-02T03:04:05.678Z"},
+            {"job_id": "undated"},
+        ]
+    )
+
+    assert _CHANGED_AT_REVISION in upgrade(database)
+
+    dated = database.jobs.find_one({"job_id": "dated"})
+    undated = database.jobs.find_one({"job_id": "undated"})
+    assert dated["changed_at"] == datetime(2026, 1, 2, 3, 4, 5, 678000)
+    assert undated["changed_at"] > dated["changed_at"]
 
 
 def test_upgrade_refuses_a_migration_named_after_no_alembic_revision(

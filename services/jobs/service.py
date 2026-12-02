@@ -28,7 +28,7 @@ from services.external.bcc import BccClient, CancellationDetails
 from utils.api import GeneralMessage
 from utils.config import ProjectsConfig
 from utils.crypto import decrypt_message
-from utils.date_time import datetime_to_zulu, get_current_timestamp
+from utils.date_time import datetime_to_zulu, get_current_timestamp, get_utc_now
 from utils.exc import (
     BccHttpError,
     ForbiddenError,
@@ -203,7 +203,13 @@ async def update_job(
     job = await database.update_one(
         Job,
         filter=job_filter,
-        update={"$set": {**changes, "updated_at": get_current_timestamp()}},
+        update={
+            "$set": {
+                **changes,
+                "updated_at": get_current_timestamp(),
+                "changed_at": get_utc_now(),
+            }
+        },
         returning=Returning.BEFORE,
     )
     if job is None:
@@ -352,6 +358,7 @@ async def erase_user(
                 "download_url": None,
                 "access_token": None,
                 "updated_at": get_current_timestamp(),
+                "changed_at": get_utc_now(),
             }
         },
     )

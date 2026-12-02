@@ -18,7 +18,7 @@ from pytest_lazyfixture import lazy_fixture
 from services.jobs import Job
 from tests._utils.auth import TEST_SUPERUSER_ID, TEST_USER_ID
 from tests._utils.fixtures import load_json_fixture
-from tests._utils.records import filter_by_equality, order_by_many
+from tests._utils.records import filter_by_equality, order_by_many, pop_field
 from tests._utils.storage import to_record
 
 _USER_ID_COOKIES_FIXTURE = [
@@ -99,6 +99,7 @@ def test_find_my_jobs(
     with client as client:
         response = client.get(f"/me/jobs/{query_string}", cookies=cookies)
         got = response.json()
+        pop_field(got["data"], "changed_at")
         effective_filters = {**search, "user_id": user_id}
         filtered_data = filter_by_equality(
             _JOBS_LIST_AS_RESPONSES, filters=effective_filters

@@ -102,6 +102,7 @@ def test_find_devices(
     with client as client:
         response = client.get(f"/devices/{query_string}")
         got = response.json()
+        pop_field(got["data"], "changed_at")
 
         filtered_data = filter_by_equality(raw_devices, filters=search)
         sorted_data = order_by_many(filtered_data, fields=sort_fields)
@@ -126,6 +127,7 @@ def test_read_one_device(db, client, name: str, user_jwt_cookie):
         response = client.get(f"/devices/{name}", cookies=user_jwt_cookie)
         got: dict = response.json()
         got.pop("id")
+        got.pop("changed_at")
         expected = get_record(_DEVICE_LIST, _filter={"name": name})
 
         assert response.status_code == 200
@@ -213,6 +215,7 @@ def test_create_device(db, client, payload: Dict[str, Any]):
 
             assert json_response["status"] == "success"
             json_response["data"].pop("id")
+            json_response["data"].pop("changed_at")
             assert json_response["data"] == final_data_in_db[0]
 
             created_at_timestamps = pop_field(final_data_in_db, "created_at")
@@ -400,6 +403,7 @@ def test_update_pre_existing_device(
 
             assert json_response["status"] == "success"
             json_response["data"].pop("id")
+            json_response["data"].pop("changed_at")
             assert json_response["data"] == final_data_in_db[0]
 
             updated_at_timestamps = pop_field(final_data_in_db, "updated_at")
@@ -413,9 +417,10 @@ def test_update_pre_existing_device(
 
 
 def _get_stored_devices(db) -> List[Dict[str, Any]]:
-    """Gets the stored devices as the app shows them, without their ids"""
+    """Gets the stored devices as the app shows them, without their ids or the changed_at
+    MSS stamps them with"""
     return [
-        device.model_dump(mode="json", exclude={"id"}, exclude_none=True)
+        device.model_dump(mode="json", exclude={"id", "changed_at"}, exclude_none=True)
         for device in db.find(Device)
     ]
 

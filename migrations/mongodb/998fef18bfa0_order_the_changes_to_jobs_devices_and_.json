@@ -1,0 +1,67 @@
+{
+  "upgrade": [
+    {
+      "collection": "jobs",
+      "filter": { "changed_at": { "$exists": false } },
+      "update": [
+        {
+          "$set": {
+            "changed_at": {
+              "$convert": {
+                "input": "$updated_at",
+                "to": "date",
+                "onError": "$$NOW",
+                "onNull": "$$NOW"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "collection": "devices",
+      "filter": { "changed_at": { "$exists": false } },
+      "update": [
+        {
+          "$set": {
+            "changed_at": {
+              "$convert": {
+                "input": "$updated_at",
+                "to": "date",
+                "onError": "$$NOW",
+                "onNull": "$$NOW"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "collection": "calibrations_logs",
+      "filter": { "changed_at": { "$exists": false } },
+      "update": [
+        {
+          "$set": {
+            "changed_at": {
+              "$convert": {
+                "input": "$updated_at",
+                "to": "date",
+                "onError": "$$NOW",
+                "onNull": "$$NOW"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "rollback": [
+    { "collection": "jobs", "filter": {}, "update": [{ "$unset": "changed_at" }] },
+    { "collection": "devices", "filter": {}, "update": [{ "$unset": "changed_at" }] },
+    {
+      "collection": "calibrations_logs",
+      "filter": {},
+      "update": [{ "$unset": "changed_at" }]
+    }
+  ]
+}

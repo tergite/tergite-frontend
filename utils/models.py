@@ -15,9 +15,12 @@
 """Utilities specific to models"""
 
 import sys
+from datetime import datetime
 from typing import Any, Optional, Sequence, TypeVar, get_args
 
-from pydantic import BaseModel, ConfigDict, create_model
+from pydantic import BaseModel, ConfigDict, Field, create_model
+
+from utils.date_time import get_utc_now
 
 Model = TypeVar("Model", bound=BaseModel)
 
@@ -26,6 +29,13 @@ class PartialMeta(BaseModel):
     """The base model for partial models that have all fields as optional"""
 
     model_config = ConfigDict(extra="ignore")
+
+
+class ChangeTracked(BaseModel):
+    """A record that knows when MSS last wrote it, in an order every database sorts the
+    same, so that the export can read the records changed since its last run"""
+
+    changed_at: datetime = Field(default_factory=get_utc_now)
 
 
 def create_partial_model(

@@ -20,6 +20,7 @@ from loguru import logger
 
 from libs.storage import Database
 from services.external import bcc
+from utils.date_time import get_utc_now
 from utils.exc import BccHttpError, InvalidCircuitError, ServiceUnavailableError
 
 from ..auth import (
@@ -85,7 +86,9 @@ async def submit_job(
         raise
 
     await database.update_one(
-        Job, {"job_id": job_id}, {"$set": {"source": source.model_dump()}}
+        Job,
+        {"job_id": job_id},
+        {"$set": {"source": source.model_dump(), "changed_at": get_utc_now()}},
     )
     logger.info(f"Job {job_id} submitted from the dashboard by user {user.id}")
     job = await get_job(database, job_id=job_id)

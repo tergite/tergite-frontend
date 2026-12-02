@@ -43,6 +43,7 @@ from tests._utils.notices import get_user_notices
 from tests._utils.records import (
     filter_by_equality,
     order_by_many,
+    pop_field,
     prune,
     with_current_timestamps,
     with_incremental_timestamps,
@@ -136,6 +137,7 @@ def test_read_job(db, client, job_id: str, no_qpu_app_token_header, freezer):
     with client as client:
         response = client.get(f"/jobs/{job_id}", headers=no_qpu_app_token_header)
         got = response.json()
+        got.pop("changed_at")
 
         assert response.status_code == 200
         assert got == expected
@@ -358,6 +360,7 @@ def test_find_jobs(
     with client as client:
         response = client.get(f"/jobs/{query_string}", headers=no_qpu_app_token_header)
         got = response.json()
+        pop_field(got["data"], "changed_at")
         filtered_data = filter_by_equality(raw_jobs, filters=search)
         sorted_data = order_by_many(filtered_data, fields=sort_fields)
         expected = {
@@ -405,6 +408,7 @@ def test_update_job(db, client, device: str, raw_payload: dict, freezer):
             )
             response = client.receive_json()
             got = response["data"]
+            got.pop("changed_at")
 
             actual_update, _ = prune(raw_payload, ignored_fields)
             expected_job.update(
@@ -920,10 +924,13 @@ def _insert_jobs(db, jobs: List[dict]) -> None:
 
 
 def _get_stored_jobs(db, job_filter: Optional[dict] = None) -> List[dict]:
-    """Gets the stored jobs as the app shows them, as JSON values"""
-    return [job.model_dump(mode="json") for job in db.find(Job, job_filter)]
+    """Gets the stored jobs as JSON values, without the changed_at MSS stamps them with"""
+    return [
+        job.model_dump(mode="json", exclude={"changed_at"})
+        for job in db.find(Job, job_filter)
+    ]
 
 
 def _get_job_values(job: dict) -> dict:
-    """Gets the JSON values a stored job of these fields would have"""
-    return to_record(Job, job).model_dump(mode="json")
+    """Gets the JSON values a stored job of these fields would have, without changed_at"""
+    return to_record(Job, job).model_dump(mode="json", exclude={"changed_at"})

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
 from libs.storage import Database
-from utils.date_time import get_current_timestamp
+from utils.date_time import get_current_timestamp, get_utc_now
 from utils.exc import NotFoundError
 
 from .dtos import (
@@ -105,7 +105,11 @@ async def upsert_device(database: Database, payload: DeviceUpsert) -> Device:
         Device,
         filter={"name": payload.name},
         update={
-            "$set": {**payload.model_dump(exclude_none=True), "updated_at": timestamp},
+            "$set": {
+                **payload.model_dump(exclude_none=True),
+                "updated_at": timestamp,
+                "changed_at": get_utc_now(),
+            },
             "$setOnInsert": {"created_at": timestamp},
         },
         should_upsert=True,
@@ -135,7 +139,13 @@ async def patch_device(
     device = await database.update_one(
         Device,
         filter={"name": name},
-        update={"$set": {**payload, "updated_at": get_current_timestamp()}},
+        update={
+            "$set": {
+                **payload,
+                "updated_at": get_current_timestamp(),
+                "changed_at": get_utc_now(),
+            }
+        },
     )
     if device is None:
         raise NotFoundError(f"device '{name}' not found")
