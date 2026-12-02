@@ -38,7 +38,7 @@ async def take_lease(
     until = now + timedelta(seconds=ttl_seconds)
     renewed = await database.update_one(
         Lease,
-        {"name": name, "$or": [{"holder": holder}, {"until": {"$lt": now}}]},
+        {"name": name, "$or": [{"holder": holder}, {"until": {"$lte": now}}]},
         {"$set": {"holder": holder, "until": until}},
     )
     if renewed is not None:
