@@ -10,6 +10,315 @@ their entries are merged here, the dashboard's marked `Dashboard:` and the repos
 
 ## [Unreleased]
 
+## [2026.11.0] - 2026-12-02
+
+This is part of the tergite release v2026.11.0.
+
+### Added
+
+- Added a device's `pulse_limits` to `GET /devices/` and `GET /devices/{name}`, as its backend sends them, where before
+  users could learn a limit only from a pulse-level job refused for going beyond it
+- Dashboard: Added a Run page, where a user writes OpenQASM 3 with highlighting and completion, runs it on a device
+  and reads its counts as a histogram or table, and opens, resubmits or cancels past runs, where before a job could
+  only be sent from the SDK
+- Added `POST /me/jobs/`, which runs OpenQASM 3 circuits, OpenPulse included, as a job billed to one of the user's
+  projects: MSS uploads the job itself, answers with the backend's refusal of a circuit at its line and column, and
+  keeps the source, which `GET /me/jobs/{job_id}` returns; `GET /me/jobs/{job_id}/logfile` downloads its logfile
+- Dashboard: Added a development-only login as any seeded user, linked from the login page under `npm run dev`,
+  where before logging in locally needed an OAuth app registered with a provider
+- Repository: Added CI jobs running the API tests with MSS on SQLite and on PostgreSQL, beside the MongoDB run, which
+  alone let a backend's device fail to register on SQL go unnoticed
+- Added `MSS_DASHBOARD_DIR`, the folder of the dashboard's build MSS serves at `/ui`, where before
+  MSS could only serve the build in `ui/dist` beside its code
+- Added the `mss` command to the package, so `uv tool install` installs MSS from its repository with its
+  migrations, where before only the deb and macOS installers ran it outside a checkout
+- Added a project's `is_pulse_allowed`, which only a superuser sets, and which MSS sends the backend on asking
+  for each job's token, so that the backend lets the project's pulse-level jobs in, within its own limits
+- Added the `project-pulse-access` request, by which a project's member asks the superusers to allow its
+  pulse-level jobs, with its `pulse-access-requested`, `-granted` and `-denied` notices
+- Added a "Pulse-level jobs" column to the dashboard's projects page, from which a member asks for a project's
+  pulse-level jobs, or sees that they are allowed
+- Added a calibration's optional `frames` and `defcals`: the frames a device's pulse-level jobs may play on, at
+  their calibrated frequencies, and its gates' pulses as OpenPulse `defcal`s, which a job may override
+- Added a job result's optional `shots`, `meas_level`, `meas_return` and `circuits` (each one's name and number of
+  classical bits), which the backend sends with the memory, so the SDK reads a job's result back without its payload
+- Added GitLab jobs that, on a `v*` tag, build the deb and macOS installer, upload them to the package registry and
+  link them from the GitLab release; the macOS one runs where `PUBLISH_MACOS_ARM64` is `true`, on a runner tagged `macos`.
+- Added the dashboard at `/ui`, with `/` redirecting to it, when its build is in the `ui` folder beside `main.py`, as
+  the packages ship it.
+- Added a deb for amd64, for Debian 13 and Ubuntu 24.04 onwards, and a macOS arm64 installer of Nuitka's standalone
+  build, built and attached to the GitHub release of each tag; the deb asks where the database is and provisions it.
+- Added `mss start`, the default command, which runs the Alembic or MongoDB migrations and then
+  serves, and `mss migrate` and `mss serve`, which do one alone, so a compiled MSS needs no Python checkout.
+- Added `--workers` to `mss start` and `mss serve`, defaulting as uvicorn does to `$WEB_CONCURRENCY` or 1. Several
+  processes, or MSS instances sharing a database, now start together and send each notice email once.
+- Added MongoDB migrations to the start script, as Alembic's for SQL: the pending ones in
+  `migrations/mongodb/` apply before MSS starts, so its MongoDB user needs the
+  `bypassDocumentValidation` privilege, e.g. the `dbAdmin` role. Each has mongosh scripts too.
+- Added the `id`, `user_ids`, `name`, `is_active`, `min_qpu_seconds` and `max_qpu_seconds` filters
+  of GET `/admin/projects/` to GET `/me/projects/`, which ignored them, so the dashboard's list of
+  active projects also showed inactive ones.
+- Added `GET /admin/users/emails/`, a superuser-only lookup of user email addresses behind the
+  admin project forms.
+- Added an unlogged `GET /health` for the container healthcheck.
+- Added `project-membership-granted` and `project-admin-assigned` notifications, emitted when an
+  admin creates or edits a project, or approves a request to create one. Being added to a project,
+  or handed one to administer, was silent; only removal was announced.
+- Added `qpu-seconds-low` and `qpu-seconds-depleted` notifications, raised as a job's usage takes a
+  project below `projects.qpu_seconds_low_threshold` (default 600) or to zero. The admin hears about
+  running low, admin and members both hear about running out; previously the first sign was a
+  rejected job.
+- Added an optional email copy of every notification, configured under `[email]` with
+  `notices.dashboard_url`. Omit `[email]` and nothing changes. Sending is done by a
+  background sweeper reading the notification rows themselves, so an approval is never as slow
+  as the mail server and a restart resumes the queue rather than losing it.
+- Personal projects are now named after the owner's email local part, e.g.
+  `paul.doe (personal)`, so an admin listing projects no longer sees a column of
+  identically named rows.
+- Added an auto-created personal project for every user, granted on login with
+  `projects.personal_qpu_seconds` (default 0). Previously a new user had no project and so
+  could not create an app token or submit a job without an admin adding them to one.
+- Added DELETE `/me/projects/{_id}/members/{member_id}` so a project admin can remove a member,
+  which also revokes that member's app tokens for the project. Previously only a superuser could
+  change membership, so a mistaken approval needed an email to an operator.
+- Added in-app notifications as notices: GET `/me/notices/`, POST `/me/notices/{id}/dismiss` and
+  `/me/notices/{id}/unread` or, for all at once, `/me/notices/dismiss` and `/me/notices/unread`,
+  GET/PUT `/me/notices/preferences/` for email opt-outs, and `type` filters on GET
+  `/admin/notices` and, with `is_read`, on GET `/counts/notices`. Requesters are now told when a
+  request of theirs is decided, and approvers when one needs them; previously neither side
+  learned anything without checking the dashboard.
+- Added POST `/me/requests/`, GET `/me/requests/` and PUT `/me/requests/{_id}` so users can ask
+  to join, create, close or transfer a project, or for QPU time, and whoever may decide can
+  approve or reject. Previously only a superuser could change a project.
+- Integrated `loguru` for clean, structured, and environment-dependent logging.
+- Added flat JSON log formatter in production for seamless Docker and `journalctl` ingestion.
+- Added standard logging `InterceptHandler` to capture and route logs from Uvicorn, FastAPI, and Beanie/Motor to Loguru.
+- Added smart traceback capture in exception handlers 
+  (logs full tracebacks for `500+` server errors, logs `4xx` client errors as warnings without tracebacks).
+- Added lifecycle process start/shutdown messages and OAuth2 client provider registration logs.
+- Repository: `dev/e2e_native_test.sh` runs the full-stack e2e, with MongoDB, MSS and the backends
+  running natively, in about 6 minutes; it needs mongod, mongosh, sqlite3 and uv.
+- Dashboard: Added address completion to the "Admin email" and "Member emails" inputs of the admin
+  project forms, so a superuser no longer has to recall an address exactly. It is a
+  combobox rather than a `<datalist>`, which Firefox and iOS Safari render only partially,
+  and it searches the server on a pause in typing rather than filtering one fetched page.
+- Dashboard: Added the "Added to project" and "Made project admin" notifications to the bell and to
+  the per-type email switches on the settings page.
+- Dashboard: Added Approve and Reject buttons to each pending row of the admin requests table, so a
+  queue can be cleared without opening every request in turn.
+- Dashboard: Added a `/requests` page, under Access in the sidebar, listing the requests the reader has
+  made with their status, decision and what was asked for. A requester previously had no way
+  to see an outcome except by noticing the notification.
+- Dashboard: Added an "Access" group to the sidebar and mobile menu holding Projects and Tokens. Both
+  were reachable only from the user menu in the top bar, where a new user never looked.
+- Dashboard: Added the low and exhausted QPU-time notifications to the bell and the settings page, so a project
+  running out of time is visible before a job is rejected for it.
+- Dashboard: Added a `/settings` page, reached from the user menu, with a switch per notification type
+  for the email copy. In-app delivery of anything awaiting the reader stays on regardless.
+- Dashboard: Added a notifications bell reporting the outcome of project-access and QPU-time requests,
+  with approve and reject inline on the ones awaiting the reader. Previously neither
+  requester nor approver learned anything without hunting for it.
+- Dashboard: Added a "Request project access" dialog on the projects page. It takes a project ID and
+  reports an unknown one on the field, so a mistyped ID is self-correcting.
+- Dashboard: Added an `/approvals` page where a project admin decides requests for projects they
+  administer, reached from a notification or the projects page rather than the nav.
+- Dashboard: Added the remaining QPU time of the user's personal project at the foot of the sidebar,
+  pointing at the request flow when it is empty.
+
+### Changed
+
+- Dashboard: Changed the look to a dark sidebar, a gridded background, the DM Sans and Space Grotesk fonts, a split
+  login page, and page headings and counts on the home and devices pages; notices, the yellow banner before, now wait
+  behind the bell in the top bar, and the sidebar names the release
+- Dashboard: Changed the look to an indigo palette, the Inter font, rounder cards and softer shadows, with single-word
+  labels on the home page, where before dark mode's background and cards were written in a form opacity broke
+- Dashboard: Changed the Run page to let only online devices be picked, where before a run on an offline one failed
+  at upload
+- Changed MSS to mark a device offline as it starts unless its backend holds a live connection, where before the
+  flag a stopped MSS left stood until its first refresh 30 s later
+- Repository: Changed the README to the quick start and an index of the docs, with deployment, storage and backends each
+  in a page under `docs/`, and the testing and code conventions moved from DESIGN.md to CONTRIBUTING.md
+- Dashboard: Changed `npm run dev` to replace `ui/dist` with a page that redirects MSS's `/ui` to vite, and to start
+  vite on port 5173 or fail, where before MSS could serve a stale build and `npm run dev` never started vite
+- Changed `mss-config.example.toml` into a working development config on SQLite, marking what production changes,
+  where before a copy of it needed editing before `npm run dev` would seed or MSS would start
+- Changed the debs and macOS packages to install uv's own build of Python with the dependencies `uv.lock` pins, MSS
+  and the dashboard's build, where before they installed Nuitka's standalone build; a release builds them in a minute
+  or two rather than in up to half an hour
+- Repository: Changed the packages' smoke test to serve MSS and fail unless it answers `/health` and serves the
+  dashboard at `/ui/`, where before it only migrated a database, which a package that cannot serve passes
+- Changed the default `mss-config.toml` and `private-mss-key.pem`, and a backend's relative `public_key_path`, to
+  be read from the folder MSS starts in, where before they were read from beside MSS's code
+- Repository: Changed MSS's linting from black, isort and pyflakes to ruff, which formats, sorts the imports and
+  finds what pyflakes did; contributors run `ruff format` and `ruff check` where they ran the three
+- Repository: Changed the dashboard's Node to 26, its LTS, from 20, which is past its end of life and was never fixed
+  for October 2026's compromised eMudhra intermediates; CI, the release and the Playwright image (1.64.1) use it
+- Changed the devices, calibrations and jobs MSS keeps to hold only the fields their schemas declare, where before
+  they also kept whatever else they were sent; a calibration's qubits and resonators now declare their `name`, and
+  its couplers their `short_name`, `full_name`, `control_qubit` and `target_qubit`, which the backend sends
+- Repository: Changed the e2e to run against the backend's newest release of the same minor where it has no branch or
+  tag of this one's name, where before it ran against the backend's `main`
+- Changed a tag's GitHub release notes, which only said "See CHANGELOG.md.", to its CHANGELOG.md section; a tag
+  without one now fails the release workflow before it builds anything.
+- Gave every public function and class a Google-style docstring, saying what it does for the caller, its arguments,
+  what it returns and what it raises; the OpenAPI schema's descriptions follow them.
+- Changed MSS's SQLite databases to write ahead to a log, synced at checkpoints, so a commit no longer waits on the disk.
+- Changed the request log to `bcc_nonces` in MSS's own database, holding only the backends' websocket nonces, one per
+  connection, for `bcc_nonce_ttl`, instead of every request in Redis, which MSS no longer needs; `database.redis_url`
+  and `request_log_ttl` are ignored.
+- MSS needs Python 3.13 or later, and its deb and macOS installer are built with 3.13: built by Nuitka on 3.12, it
+  failed about half of many concurrent requests, as CPython 3.12 refuses the compiled functions anyio sorts exception groups with.
+- Moved the `api.rest` package into `api`, so the ASGI app is `api:app`.
+- `start_mss.sh` runs `main.py start`, after decrypting a SOPS config, instead of migrating and starting uvicorn
+  itself, and no longer installs sops or yq; `main.py` serves on the config's `general.mss_port` by default.
+- Users sign in through `libs/authlib` instead of fastapi-users and are kept by the storage
+  layer instead of Beanie. Emails are now unique in any case, so startup fails while two
+  users' emails differ only in case: merge them first.
+- Notice severities are numbers in requests, responses and storage (1 critical, 2 warning,
+  3 info) and `severity_number` is gone, so posting `"warning"` gets a 422. The start script
+  converts stored ones; `python -m migrations.mongodb rollback b109440758fe` undoes it on MongoDB.
+- Notices that no longer fit MSS's schema, such as those `v2026.06.0` stored, are left out
+  of listings with a warning in the log, where they failed the whole listing; jobs already were.
+- `request_log_clean_interval` is ignored, as the request log sweeps its expired entries itself.
+- The low and depleted QPU warnings come only from the job that crosses the threshold or zero,
+  so the jobs after it do not repeat them.
+- A superuser can delete a personal project, for offboarding or an erasure request; only the
+  owner is refused, since deleting their own would hand them a fresh allowance on next login.
+  An earlier iteration refused everyone, leaving no route but editing the database by hand.
+- Project responses now include `is_personal`. Clients asserting on exact response bodies will
+  see the new field.
+- Removed puhuri support as this is not in the long term plans for maintenance
+- [BREAKING]: Changed `/admin/qpu-user-requests` to `/me/requests` endpoints; 
+  expanding it to handle all types of user requests
+- [BREAKING]: Changed `/admin/bcc-users` to `/admin/bcc/users` endpoints
+- [BREAKING]: Changed `/admin/recalibration` to `/admin/bcc/recalibration` endpoints
+- [BREAKING]: Changed `/admin/switch` to `/admin/bcc/switch` endpoints
+- [BREAKING]: MSS signs a BCC request's `x-mss-is-admin`, method and path as well as its user, nonce and
+  timestamp, so they cannot be changed in transit; it needs a BCC that checks the same message, and an older BCC
+  refuses its requests with 401.
+- [BREAKING]: Changed GET `/me` profile endpoint to GET `/me/profile`
+- [BREAKING]: Remove `ext_id`, `source` and `resource_ids` from project schema
+- [BREAKING]: Changed the schema of beanie mongodb's strict even at the database level.
+- Repository: MSS is the repository: it moved from `apps/tergite-mss` to the root, and the dashboard from
+  `apps/tergite-dashboard` into its `ui/`, which builds into the `ui/dist` MSS serves; `apps/` is gone.
+- Dashboard: Changed the base path to `/ui/`, where MSS serves the dashboard, in every mode, and the production build to
+  call the API on the origin that served it.
+- Dashboard: The end-to-end tests run on Playwright instead of Cypress, against MSS and the backends seeded
+  from `fixtures/`, as `npm run dev` runs against MSS too; the mock API, Cypress and its plugins are gone.
+- Dashboard: The user menu no longer repeats Projects and Tokens, which the sidebar now carries. It
+  keeps only what lives nowhere else: Settings and Logout.
+- Dashboard: The "Request Pending" button on the projects page now carries how much QPU time was
+  asked for. A requester had no way to see the figure they had submitted.
+- Dashboard: Notices and the notifications bell now show on the admin screens too; they were
+  suppressed under `/admin-*`, so an admin saw a notice only after navigating away. The
+  API token control stays off those screens, where no project is selected.
+- Dashboard: Submitting an access request now confirms with a toast. The dialog simply closed, which
+  was indistinguishable from it having been dismissed.
+- Dashboard: [BREAKING]: Projects are known by their ID alone, as MSS dropped `ext_id`: the projects
+  tables show and filter by it, the access-request form asks for it, and tokens refer to it.
+- Dashboard: The projects page's access-request button is now a primary button reading "Request
+  access". As a long outline button it neither stood out nor fitted a phone screen.
+- Dashboard: The projects page no longer offers Delete on the reader's own personal project, matching
+  the API, which refuses it. The admin projects page still offers it, for offboarding.
+- Dashboard: Made sidebar and mobile menu scrollable
+- Dashboard: [BREAKING]: Notifications and notices are one thing, as in MSS: the bell lists and counts
+  the unread ones from `/me/notices/`, the top banner shows the announcements among them, and
+  the settings page has one email switch per notice type at `/me/notices/preferences/`.
+- Dashboard: [BREAKING]: Notice severities are numbers, as in MSS, so the admin notices card and the top
+  banner sort by `severity`.
+- Dashboard: [BREAKING]: Requests of every kind, including the admin requests page and QPU time, go
+  through `/me/requests/`; the profile, backend control and email lookup moved to
+  `/me/profile`, `/admin/bcc/*` and `/admin/users/emails/` along with MSS.
+
+### Fixed
+
+- Fixed a `job_updated` event changing how a job had ended, as when a cancel and the job's results crossed from two of
+  the backend's processes; an event sent again could then take the job's QPU seconds from its project twice. An ended
+  job's status is now final
+- Fixed a request decided twice at once, as by two admins or from two tabs, doing its actions twice: a QPU-seconds
+  request added its seconds twice, and one approved and rejected at once added them and was stored rejected; the
+  slower decision now gets a 404
+- Fixed `DELETE /jobs/{id}` refusing, with the backend's 404, a job its backend does not have: one the SDK registered
+  but could not upload, or any job past the backend's `BCC_JOBS_STORE_TTL`, two weeks by default; MSS now deletes its copy
+- Fixed a backend's `job_updated` event updating, and charging, a job of another device; it now gets an error reply,
+  as an `initialized` event naming another device does
+- Repository: Fixed the e2e's data reset failing against a tergite-backend that keeps each booking's device, as
+  `booking.device_name` is required there; each backend's database now gets the fixture's bookings as its device's own
+- Fixed MSS failing to start on a SQLite url with a relative path, e.g. `sqlite+aiosqlite:///db.sqlite3`, which it
+  turned into an unparseable `sqlite+aiosqlite:/db.sqlite3`
+- Dashboard: Fixed three of the dashboard's tests failing on Node 25 and later, whose own `localStorage` shadowed
+  happy-dom's; they now run with Node's switched off where Node has one
+- Fixed MSS on PostgreSQL or SQLite never registering a backend's device, whose event carried fields MSS does not
+  declare; MSS now reads each event as tergite-backend's OpenAPI spec declares it, dropping anything else
+- Fixed the GitHub release of a tag getting no installers: it is now published with them, as an immutable release
+  took none once published.
+- Fixed a release candidate's GitHub release being published as the latest release; it is now a pre-release.
+- Fixed MSS signing its calls to BCC with the client's own `x-request-id`, which let a client choose, or reuse, the
+  nonce BCC refuses replays by; each call now has a nonce of MSS's own, and any `x-request-id` is only echoed back.
+- Fixed a read of a SQLite database waiting for another connection's write to finish, as every transaction took the
+  write lock.
+- A device stays online while any of its backend's websockets is open, whichever MSS process holds it; one of them
+  closing, as a backend opens one per process, marked the device offline though the others were open.
+- A device whose backend, or the MSS process holding its websocket, died without closing it is shown offline within
+  90 s, and a switched-off device stays offline when its backend reconnects, until switched on.
+- Expired notifications are no longer shown for up to a minute past their `expires_at`, while
+  MongoDB's TTL monitor had yet to delete them.
+- GET `/jobs/`, `/jobs/{id}` and `/jobs/{id}/status` now show a job only to the user who
+  submitted it or an admin; any active project's app token could read any job, decrypted BCC
+  token included. Jobs stored without a submitter stay visible to all.
+- GET `/counts/job-submitters` now counts the users who submitted jobs between `start_utc` and
+  `end_utc`, or every submission with `count_distinct=false`, for admins only; it answered every
+  caller with a 500.
+- An `x-request-id` header that is not a UUID4 now gets a 400 naming the bad id on the routes
+  that read it (job creation, bookings, the admin BCC routes); it was an unexplained 500.
+- Fixed GET `/me/profile` reporting `is_superuser` as false for every user, admins included.
+- An app token whose user was deleted now gets a 401 on the job routes; it caused a 500.
+- An app token of a deactivated user now gets a 401 on the job routes; it kept working.
+- The 400 for too many items in a list query param (`id`, `user_ids`, `name`) no longer starts
+  its `detail` with `400: `.
+- An unhandled server error now answers with a 500 carrying the CORS headers. Errors with no
+  handler of their own were turned into a response outside the CORS middleware, so a browser
+  reported "Failed to fetch" and a CORS violation instead of the error that actually happened.
+- Deciding a request now marks the "please decide this" notification read for every eligible
+  approver. Deciding anywhere but the notifications dropdown left the prompt to be cleared by
+  hand, once per approver.
+- Fixed approving a project access request failing with "Cannot apply $addToSet to non-array
+  field" on any project whose member lists were stored as null rather than empty.
+- Fixed error OAUTH_USER_ALREADY_EXISTS when a user signs in with a different Oauth provider but same email.
+- Dashboard: Logging out now forgets the selected project and API token; they survived the logout, so
+  the next user in the same tab started out on the previous user's project.
+- Dashboard: Switching project or theme no longer rebuilds the router and remounts every page, which
+  threw away open dialogs, form input and scroll position.
+- Dashboard: Fixed the device summary's calibration medians, which sorted values as text and counted
+  qubits with no value, and the qubit map, which ordered coordinates of 10 and above
+  before 2.
+- Dashboard: A selected token, project or request now stays selected when its table refetches in a
+  different order; selection followed the row position, so the sidebar could switch to
+  another item and act on it.
+- Dashboard: A row picked while its table refreshes after a delete, create or approval now stays
+  picked; the selection was cleared only once the refresh finished, closing its sidebar.
+- Dashboard: An error while loading the dashboard or the login page now shows the dashboard's error card
+  with working "Try again" and "Back" buttons; the card itself crashed, leaving React Router's
+  bare "Unexpected Application Error" page.
+- Dashboard: Fixed the days box of the QPU-time request form counting a day as 24 seconds, so 2 days
+  asked for 48 seconds on top of the default hour.
+- Dashboard: Fixed the QPU-time request form sending a duration other than the one displayed: days,
+  hours and seconds showed blank while counting as zero, and emptying a box blocked Submit.
+
+### Removed
+
+- Removed the Docker image and its release jobs; MSS installs from its deb or macOS installer. Job
+  upload URLs no longer have `host.docker.internal` replaced with `127.0.0.1`, which only the image needed.
+- Repository: The dashboard's Docker image; MSS's deb and macOS installer carry the dashboard's build, which MSS serves at `/ui`.
+- Repository: `dev/e2e_test.sh`, which ran the full-stack e2e in docker, and its compose and Dockerfile
+  fixtures; `dev/e2e_native_test.sh` runs it, in CI too, in about 6 minutes instead of 10 to 13.
+- Repository: `fresh-docker-compose.yml`, `prebuilt-docker-compose.yml` and their `.env.example`; MSS installs
+  from its deb or macOS installer and serves the dashboard, as the README's deployment section describes, and `config.alloy` ships MSS's journal instead of docker's logs.
+- Repository: The root's own `mss-config.example.toml`; MSS's, which its packages install, is the one example,
+  now with the Puhuri note and the `example` OpenID client only the root one had.
+- Dashboard: Removed the Docker image, with its nginx config and `run-nginx.sh`; MSS's packages ship the dashboard, which MSS
+  serves at `/ui`.
+
 ## [2026.11.0-rc.12] - 2026-11-10
 
 ### Fixed
