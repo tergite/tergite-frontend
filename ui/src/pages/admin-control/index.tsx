@@ -17,6 +17,7 @@ import type { ErrorInfo } from "@/lib/api/client";
 import { BackendControlCard } from "./components/backend-control-card";
 import { CalibrationCard } from "./components/calibration-card";
 import { NoticesCard } from "./components/notices-card";
+import { UsersCard } from "./components/users-card";
 import { Activity } from "lucide-react";
 import { StatusTile } from "./components/status-tile";
 
@@ -120,6 +121,8 @@ export function AdminControl() {
           No devices found.
         </div>
       )}
+
+      <UsersCard />
     </main>
   );
 }

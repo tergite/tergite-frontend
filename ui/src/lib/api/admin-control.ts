@@ -53,3 +53,24 @@ export async function switchBackendOff(
   });
   return data!;
 }
+
+/** The users whose email holds the search text, for an admin, with when each was last active */
+export function getUsersQuery(search: string) {
+  return queryOptions({
+    queryKey: ["admin", "users", search],
+    queryFn: async () => {
+      const { data } = await client.GET("/admin/users/", {
+        params: { query: { search: search || undefined } },
+      });
+      return data!;
+    },
+    throwOnError: true,
+  });
+}
+
+/** Erases the user from MSS and its backends */
+export async function eraseUser(userId: string): Promise<void> {
+  await client.DELETE("/admin/users/{user_id}", {
+    params: { path: { user_id: userId } },
+  });
+}

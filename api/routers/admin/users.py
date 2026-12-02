@@ -16,9 +16,33 @@ from fastapi import APIRouter, Query, status
 
 from api.dependencies import BccClientsDep, CurrentSuperuserDep, DatabaseDep
 from services import privacy
+from services.auth import UserRead
 from services.auth import service as auth_service
 
 router = APIRouter()
+
+
+@router.get("/", tags=["users"])
+async def find_users(
+    database: DatabaseDep,
+    requester: CurrentSuperuserDep,
+    search: Optional[str] = Query(None),
+    limit: int = Query(20, le=100),
+) -> List[UserRead]:
+    """Finds users by part of their email, for an admin to see when each was last active
+    and to erase one
+
+    Args:
+        database: the database where the users are stored
+        requester: the superuser making the request; anyone else gets a 403
+        search: a case-insensitive substring of the email; omit for the first page
+        limit: the maximum number of users to return
+
+    Returns:
+        the matched users, alphabetically by email
+    """
+    users = await auth_service.find_users(database, search=search, limit=limit)
+    return [UserRead.model_validate(user) for user in users]
 
 
 @router.get("/emails/", tags=["users"])

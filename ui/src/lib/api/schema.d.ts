@@ -448,6 +448,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Users
+         * @description Finds users by part of their email, for an admin to see when each was last active
+         *     and to erase one
+         *
+         *     Args:
+         *         database: the database where the users are stored
+         *         requester: the superuser making the request; anyone else gets a 403
+         *         search: a case-insensitive substring of the email; omit for the first page
+         *         limit: the maximum number of users to return
+         *
+         *     Returns:
+         *         the matched users, alphabetically by email
+         */
+        get: operations["find_users_admin_users__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users/emails/": {
         parameters: {
             query?: never;
@@ -3827,6 +3857,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_users_admin_users__get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"][];
+                };
             };
             /** @description Validation Error */
             422: {

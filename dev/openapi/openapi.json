@@ -4895,6 +4895,80 @@
         ]
       }
     },
+    "/admin/users/": {
+      "get": {
+        "description": "Finds users by part of their email, for an admin to see when each was last active\nand to erase one\n\nArgs:\n    database: the database where the users are stored\n    requester: the superuser making the request; anyone else gets a 403\n    search: a case-insensitive substring of the email; omit for the first page\n    limit: the maximum number of users to return\n\nReturns:\n    the matched users, alphabetically by email",
+        "operationId": "find_users_admin_users__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserRead"
+                  },
+                  "title": "Response Find Users Admin Users  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Find Users",
+        "tags": [
+          "users",
+          "users"
+        ]
+      }
+    },
     "/admin/users/emails/": {
       "get": {
         "description": "Gets user email addresses, for completing the admin project forms\n\nSuperuser only, and deliberately so: a superuser already sees every member address\nthrough ProjectAdminView, whereas a directory of addresses handed to any logged-in\nuser would be a disclosure. Returns addresses alone, never the user records.\n\nArgs:\n    database: the database where the users are stored\n    requester: the superuser making the request; anyone else gets a 403\n    search: a case-insensitive substring of the address; omit for the first page\n    limit: the maximum number of addresses to return\n\nReturns:\n    the matched email addresses, alphabetically",

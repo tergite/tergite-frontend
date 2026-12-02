@@ -146,6 +146,25 @@ async def delete_deleted_projects_before(database: Database, before: datetime) -
     )
 
 
+async def find_users(
+    database: Database, search: Optional[str] = None, limit: int = 20
+) -> List[User]:
+    """Finds users by part of their email, alphabetically
+
+    Args:
+        database: the database where the users are kept
+        search: a case-insensitive substring of the email; omit for the first page
+        limit: the most users to return
+
+    Returns:
+        the users
+    """
+    user_filter = {}
+    if search:
+        user_filter["email"] = {"$regex": re.escape(search), "$options": "i"}
+    return await database.find(User, filter=user_filter, sort=["email"], limit=limit)
+
+
 async def get_user_emails(
     database: Database, search: Optional[str] = None, limit: int = 20
 ) -> List[str]:
@@ -162,11 +181,7 @@ async def get_user_emails(
     Returns:
         the matched email addresses
     """
-    user_filter = {}
-    if search:
-        user_filter["email"] = {"$regex": re.escape(search), "$options": "i"}
-
-    users = await database.find(User, filter=user_filter, sort=["email"], limit=limit)
+    users = await find_users(database, search=search, limit=limit)
     return [user.email for user in users]
 
 

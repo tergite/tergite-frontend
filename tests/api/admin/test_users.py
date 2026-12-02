@@ -106,3 +106,20 @@ def test_non_admin_cannot_erase_a_user(client, user_jwt_cookie, db):
 
     assert response.status_code == 403
     assert db.get(User, TEST_OUTSIDER_ID) is not None
+
+
+def test_admin_finds_users_with_when_each_was_last_active(client, admin_jwt_cookie):
+    with client as client:
+        response = client.get("/admin/users/?search=OHN.D", cookies=admin_jwt_cookie)
+
+    got = response.json()
+    assert response.status_code == 200
+    assert [user["email"] for user in got] == [TEST_USER_EMAIL]
+    assert set(got[0]) >= {"id", "email", "roles", "last_active_at"}
+
+
+def test_non_admin_cannot_find_users(client, user_jwt_cookie):
+    with client as client:
+        response = client.get("/admin/users/", cookies=user_jwt_cookie)
+
+    assert response.status_code == 403
