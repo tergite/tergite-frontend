@@ -8,6 +8,20 @@ change.
 "Forever" below means until the user is erased, or until a `[retention]` limit, which the
 operator opts into, deletes it.
 
+## What users are told
+
+The dashboard's `/ui/data-handling` page, linked from the login page and the footer, tells
+anyone, signed in or not, how this deployment handles their data. It is built from
+`GET /privacy`:
+
+- `[privacy]`: `controller`, `contact_email` and `notice_url`, the operator's full policy;
+  without `notice_url` it links the dashboard's `privacy.html`;
+- the `[retention]` limits in force, and `[notices] retention_days`;
+- whether `[export]` is set.
+
+The dashboard's `privacy.html` and `terms.html` are the operator's own website text; check
+that they fit this service before going live.
+
 ## A user's rights
 
 | Right | How |

@@ -257,6 +257,19 @@ class NoticesConfig(BaseModel):
     app_name: str = "Tergite"
 
 
+class PrivacyConfig(BaseModel):
+    """Who answers for the personal data this service holds, as its privacy page says"""
+
+    # the organisation responsible for the data, the controller in GDPR's words
+    controller: str = ""
+
+    # where a user writes about their data, e.g. the data protection officer
+    contact_email: str = ""
+
+    # the operator's full privacy policy, if any
+    notice_url: str = ""
+
+
 class ExportConfig(BaseModel):
     """Where and how often MSS writes the pseudonymised rows a shipper sends to a warehouse"""
 
@@ -366,6 +379,9 @@ class AppConfig(BaseModel, extra="allow"):
 
     # how long data MSS no longer needs is kept
     retention: RetentionConfig = RetentionConfig()
+
+    # who answers for the personal data, as the privacy page says
+    privacy: PrivacyConfig = PrivacyConfig()
 
     # the export of pseudonymised job, device and calibration data; None turns it off
     export: Optional[ExportConfig] = None

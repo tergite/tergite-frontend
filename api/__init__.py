@@ -49,6 +49,7 @@ from .routers.counts import router as counts_router
 from .routers.devices import router as devices_router
 from .routers.jobs import router as jobs_router
 from .routers.me import router as my_router
+from .routers.privacy import router as privacy_router
 
 setup_logging(settings.CONFIG.environment)
 
@@ -99,6 +100,7 @@ app.include_router(admin_router)
 app.include_router(jobs_router)
 app.include_router(booking_router)
 app.include_router(counts_router)
+app.include_router(privacy_router)
 if settings.DASHBOARD_DIR.is_dir():
     include_dashboard(app, settings.DASHBOARD_DIR)
 

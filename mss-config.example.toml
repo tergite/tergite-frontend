@@ -51,6 +51,16 @@ personal_qpu_seconds = 0
 # notify the project admin when remaining QPU seconds fall below this; default = 600
 qpu_seconds_low_threshold = 600
 
+[privacy]
+# Who answers for the personal data this service holds; the dashboard's privacy page shows it
+# the organisation responsible for the data, the controller in GDPR's words
+# PRODUCTION: your organisation
+# controller = "Chalmers Next Labs AB"
+# where a user writes about their data, e.g. the data protection officer
+# contact_email = "dpo@example.com"
+# the operator's full privacy policy, if any
+# notice_url = "https://example.com/privacy"
+
 [retention]
 # How long MSS keeps what it no longer needs; leave a limit out to keep that data forever.
 # MSS's worker, which `mss start` runs, enforces them daily.

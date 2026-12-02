@@ -6,6 +6,7 @@ import {
 import { ErrorBoundary } from "react-error-boundary";
 import ErrorAlert from "./pages/error-alert";
 import LoginPage from "./pages/login";
+import DataHandlingPage from "./pages/data-handling";
 import { Home, loader as homeLoader } from "./pages/home";
 import { Devices, loader as devicesLoader } from "./pages/devices";
 import { useAppStore } from "./lib/app-state";
@@ -100,6 +101,15 @@ export const routes = createRoutesFromElements(
         />
       </Route>
     </Route>
+    <Route
+      path="data-handling"
+      element={
+        <ErrorBoundary FallbackComponent={ErrorAlert}>
+          <DataHandlingPage />
+        </ErrorBoundary>
+      }
+      errorElement={<ErrorAlert />}
+    />
     <Route
       path="login"
       element={

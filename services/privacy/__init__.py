@@ -16,6 +16,7 @@ from .dtos import (
     Erasure,
     ErasureConfirmation,
     OAuthAccountRead,
+    PrivacySummary,
     Pseudonym,
     UserData,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "Erasure",
     "ErasureConfirmation",
     "OAuthAccountRead",
+    "PrivacySummary",
     "UserData",
     "get_user_data",
     "Pseudonym",

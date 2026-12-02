@@ -2349,6 +2349,93 @@
         "title": "PaginatedListResponse[Request]",
         "type": "object"
       },
+      "PrivacySummary": {
+        "description": "What the privacy page tells anyone: who answers for the data, how long it is kept,\nand whether it is exported",
+        "properties": {
+          "contact_email": {
+            "title": "Contact Email",
+            "type": "string"
+          },
+          "controller": {
+            "title": "Controller",
+            "type": "string"
+          },
+          "decided_request_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided Request Days"
+          },
+          "deleted_project_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted Project Days"
+          },
+          "export_keep_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Keep Days"
+          },
+          "inactive_user_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive User Days"
+          },
+          "inactive_warning_days": {
+            "title": "Inactive Warning Days",
+            "type": "integer"
+          },
+          "is_exported": {
+            "title": "Is Exported",
+            "type": "boolean"
+          },
+          "notice_days": {
+            "title": "Notice Days",
+            "type": "integer"
+          },
+          "notice_url": {
+            "title": "Notice Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "controller",
+          "contact_email",
+          "notice_url",
+          "notice_days",
+          "inactive_user_days",
+          "inactive_warning_days",
+          "decided_request_days",
+          "deleted_project_days",
+          "is_exported",
+          "export_keep_days"
+        ],
+        "title": "PrivacySummary",
+        "type": "object"
+      },
       "ProjectAdminView": {
         "description": "The schema for viewing a project as an admin",
         "properties": {
@@ -9422,6 +9509,28 @@
         "summary": "App Tokens:My App Token",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/privacy": {
+      "get": {
+        "description": "Gets who answers for the personal data this service holds, how long it keeps it, and\nwhether it exports it; open to anyone, as a user must be able to read it before signing in\n\nReturns:\n    the summary of the service's configuration",
+        "operationId": "get_privacy_summary_privacy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Privacy Summary",
+        "tags": [
+          "privacy"
         ]
       }
     }

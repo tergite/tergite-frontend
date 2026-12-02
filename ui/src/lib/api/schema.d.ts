@@ -1949,6 +1949,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Privacy Summary
+         * @description Gets who answers for the personal data this service holds, how long it keeps it, and
+         *     whether it exports it; open to anyone, as a user must be able to read it before signing in
+         *
+         *     Returns:
+         *         the summary of the service's configuration
+         */
+        get: operations["get_privacy_summary_privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2827,6 +2851,33 @@ export interface components {
              * @default 0
              */
             skip: number;
+        };
+        /**
+         * PrivacySummary
+         * @description What the privacy page tells anyone: who answers for the data, how long it is kept,
+         *     and whether it is exported
+         */
+        PrivacySummary: {
+            /** Contact Email */
+            contact_email: string;
+            /** Controller */
+            controller: string;
+            /** Decided Request Days */
+            decided_request_days: number | null;
+            /** Deleted Project Days */
+            deleted_project_days: number | null;
+            /** Export Keep Days */
+            export_keep_days: number | null;
+            /** Inactive User Days */
+            inactive_user_days: number | null;
+            /** Inactive Warning Days */
+            inactive_warning_days: number;
+            /** Is Exported */
+            is_exported: boolean;
+            /** Notice Days */
+            notice_days: number;
+            /** Notice Url */
+            notice_url: string;
         };
         /**
          * ProjectAdminView
@@ -5688,6 +5739,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_privacy_summary_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySummary"];
                 };
             };
         };
