@@ -70,7 +70,7 @@ Hooks in `Database` would also see deletes. They would cost more, though:
    | `auth_users` | `email`, `hashed_password`, `oauth_accounts` (tokens, account email) | delete | no |
    | `auth_app_tokens` | `user_id`, `title`, `token` | delete the user's | no |
    | `auth_projects` | `user_ids`, `admin_id`; a personal project identifies its owner | personal: delete it and its jobs. Shared: pull from `user_ids`. Admin: D3 | no |
-   | `deleted_auth_projects` | `user_ids`, `admin_id` | pull the id | no |
+   | `deleted_auth_projects` | `user_ids`, `admin_id`; a personal project's `name` is its owner's username | the user's personal project: delete. Others: pull the id | no |
    | `jobs` | `user_id`, `project_id`, `source` (QASM), `result`, `access_token`, `download_url` | D4 | pseudonymised (step 13) |
    | `notices` | `user_id`, `created_by`, `dismissed_by`, names and emails rendered into `title`, `body`, `context` | delete those addressed to the user or referring to their requests; pull from `dismissed_by`; clear `created_by` | no |
    | `notice_preferences` | `user_id` | delete | no |
@@ -82,8 +82,9 @@ Hooks in `Database` would also see deletes. They would cost more, though:
    | each backend's ended jobs and experiment folders | results, circuits | already deleted `BCC_JOBS_STORE_TTL` (14 days) after the job ends | no |
    | journald → Loki | client IPs in access logs | Loki's retention, documented in step 18 | no |
 
-2. **No emails or names in MSS's logs.** Replace any logged email or name with the user id.
-   Verify: a `caplog` test over sign-in, request approval and notice email finds neither.
+2. **No emails or names in MSS's logs.** Step 1 found none logged today, so this step adds
+   only a guard: a `caplog` test over sign-in, request approval and notice email finds
+   neither.
 
 ### Erasure and access
 
@@ -110,7 +111,8 @@ Hooks in `Database` would also see deletes. They would cost more, though:
 
 5. **Erasure on the backends.**
    - In tergite-backend, `DELETE /users/{user_id}` deletes the user's bookings that have
-     not ended and clears `user_id` on their jobs. Deleting the user row nulls the
+     not ended and clears `user_id` on their jobs, both in the column and in `data`.
+     Deleting the user row nulls the
      `user_id` of their ended bookings through the foreign key (D9). The route answers
      while the device is offline, as it touches only the database.
    - In MSS, `services/privacy.erase_user` calls that route on every backend, through the
