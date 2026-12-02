@@ -14,7 +14,16 @@
 from typing import Tuple, Type
 
 from libs.storage import Schema
-from services import auth, bcc_nonces, calibration, devices, jobs, notices, requests
+from services import (
+    auth,
+    bcc_nonces,
+    calibration,
+    devices,
+    jobs,
+    notices,
+    privacy,
+    requests,
+)
 
 SCHEMAS: Tuple[Type[Schema], ...] = (
     *auth.SCHEMAS,
@@ -23,5 +32,6 @@ SCHEMAS: Tuple[Type[Schema], ...] = (
     *devices.SCHEMAS,
     *jobs.SCHEMAS,
     *notices.SCHEMAS,
+    *privacy.SCHEMAS,
     *requests.SCHEMAS,
 )
