@@ -115,6 +115,9 @@ Hooks in `Database` would also see deletes. They would cost more, though:
      Deleting the user row nulls the
      `user_id` of their ended bookings through the foreign key (D9). The route answers
      while the device is offline, as it touches only the database.
+   - Erasing also cancels the user's jobs that have not ended, as deleting a user did
+     before. The user's own `DELETE /me` on the backend keeps refusing while the device is
+     offline. Both were confirmed on 2026-12-02.
    - In MSS, `services/privacy.erase_user` calls that route on every backend, through the
      existing `BccClient.delete_user`. It removes each backend that answers from
      `pending_backends`.
