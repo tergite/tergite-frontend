@@ -22,7 +22,7 @@ from loguru import logger
 
 import settings
 from libs.storage import Database
-from services import auth, notices, privacy, requests
+from services import auth, jobs, notices, privacy, requests
 from services.external import bcc
 from services.schemas import SCHEMAS
 from utils.config import RetentionConfig
@@ -123,6 +123,11 @@ async def _run() -> None:
     await bcc.create_clients(settings.CONFIG.backends, private_key=private_key)
     database = Database(settings.CONFIG.database.full_url, schemas=SCHEMAS)
     await database.setup()
+    await jobs.on_startup(
+        private_key=private_key,
+        qpu_seconds_low_threshold=settings.CONFIG.projects.qpu_seconds_low_threshold,
+        should_record_deletions=settings.CONFIG.export is not None,
+    )
     await notices.on_startup(
         database,
         conf=settings.CONFIG.notices,

@@ -14,6 +14,7 @@ from .dtos import (
     CreatedJobResponse,
     Job,
     JobCreate,
+    JobDeletion,
     JobQuery,
     JobStatus,
     JobStatusResponse,
@@ -25,6 +26,7 @@ from .service import (
     count_job_submitters,
     create_job,
     delete_job,
+    delete_jobs,
     erase_user,
     get_job,
     get_latest_many,
@@ -35,13 +37,15 @@ from .service import (
 )
 from .submission import submit_job
 
-SCHEMAS = (Job,)
+SCHEMAS = (Job, JobDeletion)
 
 __all__ = [
     "SCHEMAS",
     "CreatedJobResponse",
     "Job",
     "JobCreate",
+    "JobDeletion",
+    "delete_jobs",
     "JobQuery",
     "JobStatus",
     "JobStatusResponse",

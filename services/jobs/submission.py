@@ -32,7 +32,7 @@ from ..auth import (
     get_project_if_member,
 )
 from .dtos import Job, JobCreate, JobFile, JobSource, JobSubmission
-from .service import create_job, get_job
+from .service import create_job, delete_jobs, get_job
 
 # the submission's fields that are the job's source, without where it runs or who pays
 SOURCE_FIELDS = set(JobSource.model_fields)
@@ -82,7 +82,7 @@ async def submit_job(
         )
     except (InvalidCircuitError, BccHttpError, ServiceUnavailableError):
         # the backend never took it, so there is no job to show
-        await database.delete_one(Job, {"job_id": job_id})
+        await delete_jobs(database, {"job_id": job_id})
         raise
 
     await database.update_one(

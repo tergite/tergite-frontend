@@ -257,6 +257,22 @@ class NoticesConfig(BaseModel):
     app_name: str = "Tergite"
 
 
+class ExportConfig(BaseModel):
+    """Where and how often MSS writes the pseudonymised rows a shipper sends to a warehouse"""
+
+    # the folder MSS writes <source>/<UTC date>.jsonl files into
+    directory: str
+
+    # seconds between writes of what changed
+    interval_seconds: float = Field(default=60, gt=0)
+
+    # the most rows read and written at a time
+    batch_size: int = Field(default=500, gt=0)
+
+    # days a file is kept, which is how far behind its shipper may fall
+    keep_days: int = Field(default=7, gt=0)
+
+
 class RetentionConfig(BaseModel):
     """How long MSS keeps what it no longer needs; each unset limit keeps it forever"""
 
@@ -350,6 +366,9 @@ class AppConfig(BaseModel, extra="allow"):
 
     # how long data MSS no longer needs is kept
     retention: RetentionConfig = RetentionConfig()
+
+    # the export of pseudonymised job, device and calibration data; None turns it off
+    export: Optional[ExportConfig] = None
 
     # SMTP settings; None disables the email channel entirely
     email: Optional[EmailConfig] = None

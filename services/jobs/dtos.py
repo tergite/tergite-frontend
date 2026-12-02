@@ -27,9 +27,9 @@ from typing import (
 from fastapi import Query
 from pydantic import BaseModel, Field, computed_field, field_serializer
 
-from libs.storage import Id, Schema, StorageSpec
+from libs.storage import Id, Schema, StorageSpec, generate_id
 from utils.crypto import get_uuid4_str
-from utils.date_time import datetime_to_zulu, get_current_timestamp
+from utils.date_time import datetime_to_zulu, get_current_timestamp, get_utc_now
 from utils.models import ChangeTracked, create_partial_model
 
 IQPoint: TypeAlias = Tuple[float, float]  # [re, im]  (len = 2)
@@ -270,3 +270,16 @@ JobQuery = create_partial_model("JobQuery", original=Job, default=Query(None))
 JobUpdate = create_partial_model(
     "JobUpdate", original=Job, exclude=("duration_in_secs", "changed_at")
 )
+
+
+class JobDeletion(Schema):
+    """A job that MSS deleted, kept for a while so that the export can say so"""
+
+    __storage__ = StorageSpec(
+        table="job_deletions", indexes=("changed_at",), expires="expires_at"
+    )
+
+    id: Id = Field(default_factory=generate_id)
+    job_id: str
+    changed_at: datetime = Field(default_factory=get_utc_now)
+    expires_at: datetime

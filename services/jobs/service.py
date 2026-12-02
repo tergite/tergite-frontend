@@ -15,14 +15,14 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional, Sequence, Tuple
 from uuid import UUID
 
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 from loguru import logger
 
-from libs.storage import Database, Returning
+from libs.storage import Database, Filter, Returning
 from services import notices
 from services.external.bcc import BccClient, CancellationDetails
 from utils.api import GeneralMessage
@@ -39,12 +39,23 @@ from utils.exc import (
 from ..auth import Project, User, increment_qpu_seconds
 from ..notices import NoticeTypeId
 from ..notices.dtos import ProjectRequestContext, RefType
-from .dtos import CreatedJobResponse, Job, JobCreate, JobQuery, JobStatus, JobUpdate
+from .dtos import (
+    CreatedJobResponse,
+    Job,
+    JobCreate,
+    JobDeletion,
+    JobQuery,
+    JobStatus,
+    JobUpdate,
+)
 
 # on_startup replaces these with what the app is configured with
 _private_key: Optional[RSAPrivateKey] = None
 _qpu_seconds_low_threshold = ProjectsConfig().qpu_seconds_low_threshold
 _ENDED_STATUSES = (JobStatus.SUCCESSFUL, JobStatus.FAILED, JobStatus.CANCELLED)
+_should_record_deletions = False
+# longer than the export can be stopped for without missing a deletion
+JOB_DELETION_TTL = timedelta(days=30)
 
 
 async def get_job(
@@ -325,7 +336,7 @@ async def delete_job(
             raise
         response = {"status": "success", "detail": f"Job of id {job_id} deleted"}
     if response["status"] == "success":
-        count = await database.delete_many(Job, filter={"job_id": str(job_id)})
+        count = await delete_jobs(database, {"job_id": str(job_id)})
         if count == 0:
             raise NotFoundError(f"no matches for { {'job_id': str(job_id)} }")
 
@@ -346,7 +357,7 @@ async def erase_user(
         user_id: the id of the user
         personal_project_id: the id of the user's personal project
     """
-    await database.delete_many(Job, {"project_id": personal_project_id})
+    await delete_jobs(database, {"project_id": personal_project_id})
     await database.update_many(
         Job,
         {"user_id": user_id},
@@ -422,18 +433,43 @@ async def count_job_submitters(
     return len([user_id for user_id in submitter_ids if user_id is not None])
 
 
+async def delete_jobs(database: Database, job_filter: Filter) -> int:
+    """Deletes the jobs that match the filter, recording each for the export if it is on
+
+    Args:
+        database: the database where the jobs are stored
+        job_filter: MongoDB-style, as Database.find takes it
+
+    Returns:
+        the number of jobs deleted
+    """
+    job_ids = await database.find_distinct(Job, "job_id", job_filter)
+    count = await database.delete_many(Job, job_filter)
+    if _should_record_deletions and job_ids:
+        expires_at = get_utc_now() + JOB_DELETION_TTL
+        await database.insert_many(
+            JobDeletion,
+            [JobDeletion(job_id=job_id, expires_at=expires_at) for job_id in job_ids],
+        )
+    return count
+
+
 async def on_startup(
-    private_key: RSAPrivateKey, qpu_seconds_low_threshold: float
+    private_key: RSAPrivateKey,
+    qpu_seconds_low_threshold: float,
+    should_record_deletions: bool = False,
 ) -> None:
     """Gives the jobs service what the app is configured with
 
     Args:
         private_key: the MSS private key, which decrypts the jobs' access tokens
         qpu_seconds_low_threshold: the QPU seconds below which a project is running low
+        should_record_deletions: whether to record deleted jobs, as the export does
     """
-    global _private_key, _qpu_seconds_low_threshold
+    global _private_key, _qpu_seconds_low_threshold, _should_record_deletions
     _private_key = private_key
     _qpu_seconds_low_threshold = qpu_seconds_low_threshold
+    _should_record_deletions = should_record_deletions
 
 
 def _choose_qpu_notice(
