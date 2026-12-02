@@ -15,10 +15,13 @@
 import secrets
 from typing import Sequence
 
+from loguru import logger
+
 from libs.storage import Database, DuplicateKeyError, Id
 from services import auth, jobs, notices, requests
+from services.external.bcc import BccClient
 from utils.date_time import get_utc_now
-from utils.exc import NotFoundError
+from utils.exc import BccHttpError, NotFoundError, ServiceUnavailableError
 
 from .dtos import Erasure, Pseudonym
 from .exc import UserAdministersProjectsError
@@ -26,15 +29,19 @@ from .exc import UserAdministersProjectsError
 PSEUDONYM_BYTES = 16
 
 
-async def erase_user(database: Database, user_id: Id) -> None:
-    """Erases the user from MSS: everything docs/privacy.md lists for them is deleted,
-    or stripped of them where another user or project still needs the record
+async def erase_user(
+    database: Database, user_id: Id, bcc_clients: Sequence[BccClient]
+) -> None:
+    """Erases the user from MSS and its backends: everything docs/privacy.md lists for
+    them is deleted, or stripped of them where another user or project needs the record
 
-    An erasure is recorded before it starts, so repeating it finishes one cut short.
+    An erasure is recorded before it starts, with the backends still to tell. Repeating
+    it finishes one cut short, and tells the backends that could not be reached.
 
     Args:
         database: the database MSS keeps its data in
         user_id: the id of the user
+        bcc_clients: the clients of every backend MSS is configured with
 
     Raises:
         NotFoundError: there is no such user, and none was being erased
@@ -43,14 +50,19 @@ async def erase_user(database: Database, user_id: Id) -> None:
     """
     user = await auth.get_user(database, user_id)
     if user is None:
-        await _complete_erasure(database, user_id)
+        await _erase_on_backends(database, user_id, bcc_clients)
         return
 
     await _check_no_projects_administered(database, user_id)
     await database.update_one(
         Erasure,
         {"user_id": user_id},
-        {"$setOnInsert": {"requested_at": get_utc_now()}},
+        {
+            "$setOnInsert": {
+                "requested_at": get_utc_now(),
+                "pending_backends": [client.name for client in bcc_clients],
+            }
+        },
         should_upsert=True,
     )
     personal_project_id = auth.get_personal_project_id(user_id)
@@ -61,7 +73,7 @@ async def erase_user(database: Database, user_id: Id) -> None:
     await delete_pseudonyms(database, [user_id, personal_project_id])
     # the user goes last, as a repeat looks them up to know what is left to do
     await auth.erase_user(database, user_id)
-    await _complete_erasure(database, user_id)
+    await _erase_on_backends(database, user_id, bcc_clients)
 
 
 async def get_pseudonym(database: Database, subject_id: Id) -> str:
@@ -114,10 +126,46 @@ async def _check_no_projects_administered(database: Database, user_id: Id) -> No
         raise UserAdministersProjectsError([project.name for project in projects])
 
 
-async def _complete_erasure(database: Database, user_id: Id) -> None:
-    """Marks the user's erasure complete, raising NotFoundError if none was recorded"""
-    erasure = await database.update_one(
-        Erasure, {"user_id": user_id}, {"$set": {"completed_at": get_utc_now()}}
-    )
+async def _erase_on_backends(
+    database: Database, user_id: Id, bcc_clients: Sequence[BccClient]
+) -> None:
+    """Asks each backend still pending to erase the user, then records those left, and
+    the erasure complete if none is
+
+    Raises:
+        NotFoundError: no erasure of the user was recorded
+    """
+    erasure = await database.get(Erasure, user_id)
     if erasure is None:
         raise NotFoundError(f"user '{user_id}' not found")
+
+    clients = {client.name: client for client in bcc_clients}
+    pending_backends = []
+    for name in erasure.pending_backends:
+        client = clients.get(name)
+        if client is None or not await _is_erased_on_backend(client, user_id):
+            pending_backends.append(name)
+
+    completed_at = None if pending_backends else get_utc_now()
+    await database.update_one(
+        Erasure,
+        {"user_id": user_id},
+        {"$set": {"pending_backends": pending_backends, "completed_at": completed_at}},
+    )
+
+
+async def _is_erased_on_backend(client: BccClient, user_id: Id) -> bool:
+    """Asks the backend to erase the user, telling whether it has, or never knew them"""
+    try:
+        await client.delete_user(user_id, user_id=user_id, is_admin=True)
+        return True
+    except BccHttpError as error:
+        if error.status_code == 404:
+            return True
+        logger.warning(
+            f"backend {client.name} refused to erase user {user_id}: {error}"
+        )
+        return False
+    except ServiceUnavailableError:
+        logger.warning(f"backend {client.name} is unreachable to erase user {user_id}")
+        return False

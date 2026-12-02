@@ -35,7 +35,8 @@ from services.privacy import (
 from services.requests import Request, RequestStatus, RequestType
 from services.requests.dtos import CreateProjectMetadata
 from services.schemas import SCHEMAS
-from utils.exc import NotFoundError
+from tests._utils.bcc import FakeBccClient
+from utils.exc import BccHttpError, NotFoundError, ServiceUnavailableError
 
 _USER_ID = generate_id()
 _USER_EMAIL = "ann.doe@example.com"
@@ -140,7 +141,7 @@ async def seeded_database(database):
 async def test_an_erased_user_leaves_no_personal_data(seeded_database):
     database = seeded_database
 
-    await erase_user(database, _USER_ID)
+    await erase_user(database, _USER_ID, [])
 
     assert [user.id for user in await database.find(User)] == [_OTHER_ID]
     assert await database.find(AppToken, {"user_id": _USER_ID}) == []
@@ -169,7 +170,7 @@ async def test_an_erased_users_job_on_a_shared_project_is_kept_without_them(
 ):
     database = seeded_database
 
-    await erase_user(database, _USER_ID)
+    await erase_user(database, _USER_ID, [])
 
     jobs = await database.find(Job, {"project_id": _SHARED_PROJECT_ID})
     stripped = [job for job in jobs if job.user_id is None]
@@ -184,7 +185,7 @@ async def test_an_erased_users_job_on_a_shared_project_is_kept_without_them(
 async def test_an_erased_user_is_stripped_from_others_requests(seeded_database):
     database = seeded_database
 
-    await erase_user(database, _USER_ID)
+    await erase_user(database, _USER_ID, [])
 
     decided = await database.find_one(
         Request, {"type": RequestType.PROJECT_QPU_SECONDS}
@@ -201,7 +202,7 @@ async def test_an_erased_user_is_stripped_from_others_requests(seeded_database):
 
 
 async def test_an_erasure_is_recorded_complete(seeded_database):
-    await erase_user(seeded_database, _USER_ID)
+    await erase_user(seeded_database, _USER_ID, [])
 
     erasure = await seeded_database.get(Erasure, _USER_ID)
 
@@ -209,16 +210,16 @@ async def test_an_erasure_is_recorded_complete(seeded_database):
 
 
 async def test_repeating_an_erasure_succeeds(seeded_database):
-    await erase_user(seeded_database, _USER_ID)
+    await erase_user(seeded_database, _USER_ID, [])
 
-    await erase_user(seeded_database, _USER_ID)
+    await erase_user(seeded_database, _USER_ID, [])
 
     assert await seeded_database.get(User, _USER_ID) is None
 
 
 async def test_an_unknown_user_cannot_be_erased(database):
     with pytest.raises(NotFoundError):
-        await erase_user(database, generate_id())
+        await erase_user(database, generate_id(), [])
 
 
 async def test_an_admin_of_a_shared_project_is_not_erased(seeded_database):
@@ -228,11 +229,43 @@ async def test_an_admin_of_a_shared_project_is_not_erased(seeded_database):
     )
 
     with pytest.raises(UserAdministersProjectsError) as error:
-        await erase_user(database, _USER_ID)
+        await erase_user(database, _USER_ID, [])
 
     assert error.value.project_names == ["shared"]
     assert await database.get(User, _USER_ID) is not None
     assert await database.get(Erasure, _USER_ID) is None
+
+
+async def test_each_backend_is_asked_to_erase_the_user(seeded_database):
+    loke = FakeBccClient("Loke")
+    pingu = FakeBccClient("Pingu", error=BccHttpError(404, "user not found"))
+
+    await erase_user(seeded_database, _USER_ID, [loke, pingu])
+
+    erasure = await seeded_database.get(Erasure, _USER_ID)
+    assert loke.deleted_user_ids == [(_USER_ID, True)]
+    assert pingu.deleted_user_ids == [(_USER_ID, True)]
+    assert erasure.pending_backends == []
+    assert erasure.completed_at is not None
+
+
+async def test_an_unreachable_backend_is_asked_again_on_repeat(seeded_database):
+    loke = FakeBccClient("Loke")
+    pingu = FakeBccClient("Pingu", error=ServiceUnavailableError("down"))
+
+    await erase_user(seeded_database, _USER_ID, [loke, pingu])
+    pending = await seeded_database.get(Erasure, _USER_ID)
+    pingu.error = None
+    await erase_user(seeded_database, _USER_ID, [loke, pingu])
+    completed = await seeded_database.get(Erasure, _USER_ID)
+
+    assert await seeded_database.get(User, _USER_ID) is None
+    assert pending.pending_backends == ["Pingu"]
+    assert pending.completed_at is None
+    assert loke.deleted_user_ids == [(_USER_ID, True)]
+    assert len(pingu.deleted_user_ids) == 2
+    assert completed.pending_backends == []
+    assert completed.completed_at is not None
 
 
 def _get_app_token(user_id: str, project_id: str) -> AppToken:

@@ -298,3 +298,27 @@ class BookingPayload(TypedDict):
 
     start_utc: str
     end_utc: str
+
+
+class FakeBccClient:
+    """Stands in for a BccClient whose user deletions answer as told, recording them
+
+    Attributes:
+        name: the backend's name
+        error: what each deletion raises; None for a success
+        deleted_user_ids: the users it was asked to delete, with the admin flag sent
+    """
+
+    def __init__(self, name: str, error: Optional[Exception] = None):
+        self.name = name
+        self.error = error
+        self.deleted_user_ids = []
+
+    async def delete_user(
+        self, bcc_user_id: str, user_id: str, is_admin: Optional[bool] = None
+    ) -> dict:
+        """Records the deletion, then raises the error if one is set"""
+        self.deleted_user_ids.append((bcc_user_id, is_admin))
+        if self.error is not None:
+            raise self.error
+        return {"status": "success"}

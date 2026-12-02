@@ -25,6 +25,7 @@ from .service import (
     close_clients,
     create_clients,
     get_client,
+    get_clients,
 )
 
 __all__ = [
@@ -40,4 +41,5 @@ __all__ = [
     "close_clients",
     "create_clients",
     "get_client",
+    "get_clients",
 ]
