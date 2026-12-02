@@ -104,9 +104,10 @@ logic.
 
 ```
 .
-├── main.py              # the `mss` command: start (migrate, then serve), migrate, serve
+├── main.py              # the `mss` command: start (migrate, then work and serve), migrate, serve, work
 ├── settings.py          # loads and validates the config at import; fails fast
 ├── api/                 # HTTP: the app, auth, dependencies, error handlers, routers/
+├── worker/              # the periodic tasks, in a process of their own; one runs per database
 ├── services/            # the domain
 │   ├── auth/            # users, projects, app tokens, providers, access rules
 │   ├── calibration/
@@ -115,6 +116,8 @@ logic.
 │   ├── notices/         # notices, their templates and emails
 │   ├── requests/        # user requests, and what approving one does
 │   ├── bcc_nonces/      # the backends' websocket nonces
+│   ├── privacy/         # pseudonyms, a user's data, and erasing a user
+│   ├── leases/          # one process at a time doing a piece of work
 │   └── external/        # outbound: bcc/ to the backends, email/ to SMTP
 ├── libs/storage/        # Database and its stores; imports no app code
 ├── libs/authlib/        # users and sessions, from fastapi-users (MIT); imports no app code
@@ -134,7 +137,7 @@ logic.
   ending in `Dep` (`DatabaseDep`, `CurrentUserDep`, …).
 - A **service** takes the `Database` as an argument and never reaches for a global
   connection. Services may import `utils/` and each other, never `api/`.
-- **Only `api` reads `settings`.** A class gets its config in its constructor (`BccClient`,
+- **Only `api` and `worker` read `settings`.** A class gets its config in its constructor (`BccClient`,
   `Emailer`); a module that needs config gets it once at startup through its `on_startup`.
 - Services raise domain errors (`utils/exc.py`), never `HTTPException`. `api/errors.py` maps
   them to status codes once.

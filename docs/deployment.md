@@ -70,9 +70,15 @@ MSS_DASHBOARD_DIR=/srv/tergite-mss/dashboard mss start
 
 | Command | Does |
 | --- | --- |
-| `mss start` (the default) | migrates the database, then serves |
+| `mss start` (the default) | migrates the database, then runs the worker in a child process and serves |
 | `mss migrate` | migrates the database, MongoDB or SQL, and exits |
-| `mss serve` | serves, without migrating |
+| `mss serve` | serves, without migrating or the worker |
+| `mss work` | runs the worker alone, until SIGTERM or SIGINT |
+
+The worker runs MSS's periodic tasks. Of several workers on one database, one holds a lease
+in the `leases` table and runs them, and the others wait to take over; so several MSS
+machines may each run `mss start`. A deployment that runs `mss serve` runs `mss work` beside
+it.
 
 `start` and `serve` take `--port` (default: the config's `general.mss_port`), `--host`,
 `--forwarded-allow-ips`, `--workers` (default: `$WEB_CONCURRENCY`, or 1) and `--reload`.

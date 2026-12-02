@@ -21,7 +21,7 @@ import settings
 
 
 def main() -> None:
-    """Runs the MSS command given on the command line: start, serve or migrate"""
+    """Runs the MSS command given on the command line: start, serve, migrate or work"""
     parser = argparse.ArgumentParser(
         description="Manage the Main Service Server (MSS)."
     )
@@ -29,9 +29,10 @@ def main() -> None:
         "command",
         nargs="?",
         default="start",
-        choices=["start", "serve", "migrate"],
-        help="Migrate the database and serve the API (start, the default), "
-        "only serve it, or only migrate the database and exit.",
+        choices=["start", "serve", "migrate", "work"],
+        help="Migrate the database, then run the worker and serve the API (start, the "
+        "default); only serve it; only migrate the database and exit; or only run the "
+        "worker, which does MSS's periodic tasks.",
     )
     parser.add_argument("--host", default="0.0.0.0", help="Bind socket to this host.")
     parser.add_argument(
@@ -59,8 +60,11 @@ def main() -> None:
 
     if args.command == "start":
         _migrate_in_child()
+        _work_in_child()
     elif args.command == "migrate":
         _migrate()
+    elif args.command == "work":
+        _work()
     if args.command in ("start", "serve"):
         port = args.port or settings.CONFIG.general.mss_port
         _serve(args.host, port, args.forwarded_allow_ips, args.reload, args.workers)
@@ -73,6 +77,18 @@ def _migrate_in_child() -> None:
     process.join()
     if process.exitcode != 0:
         sys.exit(f"mss: migrating failed with exit code {process.exitcode}")
+
+
+def _work_in_child() -> None:
+    """Runs the worker in a process of its own, which ends when the server's does"""
+    multiprocessing.Process(target=_work, name="worker", daemon=True).start()
+
+
+def _work() -> None:
+    """Runs the worker until it is told to stop"""
+    import worker
+
+    worker.main()
 
 
 def _migrate() -> None:

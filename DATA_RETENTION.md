@@ -150,15 +150,14 @@ Hooks in `Database` would also see deletes. They would cost more, though:
 
    Verify: sign-in and token tests; migration test.
 
-8. **`mss worker`**, a subcommand of `main.py` that runs periodic tasks in its own process.
-   - One worker per deployment holds a lease in `worker_leases` (`name`, `holder`,
-     `until`), taken and renewed with `update_one`. A second worker idles until the lease
-     lapses.
-   - `pkg/` gains `tergite-mss-worker.service`, its launchd plist and the nfpm and
-     post-install entries. `mss start` does not start it.
+8. **`mss work`**, a subcommand of `main.py` that runs periodic tasks in its own process.
+   `mss start` runs it in a child process beside the server, as it already runs the
+   migration, so the packages need no second service. `mss serve` does not.
+   - One worker per database holds a lease in `leases` (`name`, `holder`, `until`), taken
+     and renewed with `update_one`. A second worker idles until the lease lapses or is
+     released.
 
-   Verify: two workers in a test, only one runs tasks; `pkg/smoke-test.sh` checks both
-   units are active.
+   Verify: two workers in a test, only one runs tasks; a stopped worker hands over at once.
 
 9. **Retention tasks**, in the worker, each daily:
    - Erase every user in `erasures` who still exists, and call every backend still
