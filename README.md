@@ -47,6 +47,7 @@ ATest 2 to see their counts. Running a new one needs a
 | [docs/deployment.md](./docs/deployment.md) | install MSS and the dashboard on a server, run them with uv, ship their logs |
 | [docs/auth.md](./docs/auth.md) | set up login providers, and understand users, projects and app tokens |
 | [docs/backends.md](./docs/backends.md) | connect a quantum backend to MSS |
+| [docs/privacy.md](./docs/privacy.md) | see what personal data MSS and its backends hold, and for how long |
 | [DESIGN.md](./DESIGN.md) | understand how MSS and the dashboard are built, before changing them |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | run the tests, build the packages and follow the code conventions |
 | [docs/](./docs) | dig into storage and the REST API's conventions |

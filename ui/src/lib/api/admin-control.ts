@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { GeneralMessage } from "./types";
 import { client } from "./client";
 
@@ -52,4 +52,27 @@ export async function switchBackendOff(
     params: { path: { backend } },
   });
   return data!;
+}
+
+/** The users whose email holds the search text, for an admin, with when each was last active */
+export function getUsersQuery(search: string) {
+  return queryOptions({
+    queryKey: ["admin", "users", search],
+    queryFn: async () => {
+      const { data } = await client.GET("/admin/users/", {
+        params: { query: { search: search || undefined } },
+      });
+      return data!;
+    },
+    // the last search's users stay listed while the next loads, so a row's dialog stays open
+    placeholderData: keepPreviousData,
+    throwOnError: true,
+  });
+}
+
+/** Erases the user from MSS and its backends */
+export async function eraseUser(userId: string): Promise<void> {
+  await client.DELETE("/admin/users/{user_id}", {
+    params: { path: { user_id: userId } },
+  });
 }

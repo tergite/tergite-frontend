@@ -82,6 +82,7 @@ async def lifespan(app: FastAPI):
     await jobs_service.on_startup(
         private_key=private_key,
         qpu_seconds_low_threshold=settings.CONFIG.projects.qpu_seconds_low_threshold,
+        should_record_deletions=settings.CONFIG.export is not None,
     )
     await notices.on_startup(
         database, conf=settings.CONFIG.notices, is_email_enabled=emailer is not None

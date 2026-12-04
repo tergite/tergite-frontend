@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 export function Footer() {
   const currentYear = useMemo(() => new Date().getFullYear(), []);
@@ -11,6 +12,9 @@ export function Footer() {
       <a href={`${import.meta.env.BASE_URL}terms.html`} className="underline">
         Terms of Use
       </a>{" "}
+      <Link to="/data-handling" className="underline">
+        How your data is handled
+      </Link>
     </p>
   );
 }

@@ -12,12 +12,37 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
-from api.dependencies import CurrentSuperuserDep, DatabaseDep
+from api.dependencies import BccClientsDep, CurrentSuperuserDep, DatabaseDep
+from services import privacy
+from services.auth import UserRead
 from services.auth import service as auth_service
 
 router = APIRouter()
+
+
+@router.get("/", tags=["users"])
+async def find_users(
+    database: DatabaseDep,
+    requester: CurrentSuperuserDep,
+    search: Optional[str] = Query(None),
+    limit: int = Query(20, le=100),
+) -> List[UserRead]:
+    """Finds users by part of their email, for an admin to see when each was last active
+    and to erase one
+
+    Args:
+        database: the database where the users are stored
+        requester: the superuser making the request; anyone else gets a 403
+        search: a case-insensitive substring of the email; omit for the first page
+        limit: the maximum number of users to return
+
+    Returns:
+        the matched users, alphabetically by email
+    """
+    users = await auth_service.find_users(database, search=search, limit=limit)
+    return [UserRead.model_validate(user) for user in users]
 
 
 @router.get("/emails/", tags=["users"])
@@ -43,3 +68,28 @@ async def get_user_emails(
         the matched email addresses, alphabetically
     """
     return await auth_service.get_user_emails(database, search=search, limit=limit)
+
+
+@router.delete("/{user_id}", tags=["users"], status_code=status.HTTP_204_NO_CONTENT)
+async def erase_user(
+    database: DatabaseDep,
+    bcc_clients: BccClientsDep,
+    requester: CurrentSuperuserDep,
+    user_id: str,
+) -> None:
+    """Erases the user from MSS and its backends
+
+    Repeating it finishes an erasure that was cut short, or that a backend missed.
+
+    Args:
+        database: the database MSS keeps its data in
+        bcc_clients: the clients of every backend
+        requester: the superuser making the request; anyone else gets a 403
+        user_id: the id of the user
+
+    Raises:
+        NotFoundError (404): there is no such user
+        UserAdministersProjectsError (409): the user administers projects other than
+            their personal one
+    """
+    await privacy.erase_user(database, user_id, bcc_clients)

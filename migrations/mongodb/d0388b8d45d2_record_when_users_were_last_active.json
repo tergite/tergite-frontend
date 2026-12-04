@@ -1,0 +1,16 @@
+{
+  "upgrade": [
+    {
+      "collection": "auth_users",
+      "filter": { "last_active_at": { "$exists": false } },
+      "update": [{ "$set": { "last_active_at": "$$NOW" } }]
+    }
+  ],
+  "rollback": [
+    {
+      "collection": "auth_users",
+      "filter": {},
+      "update": [{ "$unset": "last_active_at" }]
+    }
+  ]
+}

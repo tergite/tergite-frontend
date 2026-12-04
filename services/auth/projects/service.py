@@ -271,7 +271,7 @@ async def ensure_personal_project(
         the personal project
     """
     user_id = str(user.id)
-    project_id = derive_id(user_id, namespace="project")
+    project_id = get_personal_project_id(user_id)
     existing = await database.get(Project, project_id)
     if existing is not None:
         return existing
@@ -289,6 +289,56 @@ async def ensure_personal_project(
         return await database.insert(Project, project)
     except DuplicateKeyError:
         return await database.get(Project, project_id)
+
+
+def get_personal_project_id(user_id: str) -> str:
+    """Gets the id of the user's personal project, which it has whether or not it exists
+
+    Args:
+        user_id: the id of the user
+
+    Returns:
+        the id their personal project has, or would have
+    """
+    return derive_id(user_id, namespace="project")
+
+
+async def find_shared_projects_of_admin(
+    database: Database, admin_id: str
+) -> List[Project]:
+    """Finds the projects, other than their personal one, that the user administers
+
+    Args:
+        database: the database where the projects are stored
+        admin_id: the id of the user
+
+    Returns:
+        the projects, active or not, that the user is the admin of
+    """
+    return await database.find(
+        Project, {"admin_id": admin_id, "is_personal": {"$ne": True}}, sort=["name"]
+    )
+
+
+async def erase_member(database: Database, user_id: str) -> None:
+    """Removes the user from every project, deleting their personal project outright
+
+    A deleted project they administered is deleted outright too, as its record would
+    otherwise name them. The user must administer no other project.
+
+    Args:
+        database: the database where the projects are stored
+        user_id: the id of the user
+    """
+    personal_project_id = get_personal_project_id(user_id)
+    await app_tokens.delete_project_tokens(database, personal_project_id)
+    await database.delete_many(Project, {"id": personal_project_id})
+    await database.delete_many(DeletedProject, {"id": personal_project_id})
+    await database.delete_many(DeletedProject, {"admin_id": user_id})
+    await database.update_many(
+        Project, {"user_ids": user_id}, {"$pull": {"user_ids": user_id}}
+    )
+    await _remove_from_deleted_projects(database, user_id)
 
 
 async def increment_qpu_seconds(
@@ -381,3 +431,17 @@ async def get_admin_view(database: Database, project: Project) -> ProjectAdminVi
         user_emails=[id_email_map[user_id] for user_id in project.user_ids],
         admin_email=id_email_map[project.admin_id],
     )
+
+
+async def _remove_from_deleted_projects(database: Database, user_id: str) -> None:
+    """Removes the user from the members of every deleted project
+
+    The deleted projects' members are not a table of their own, as two deleted projects
+    may share an id, so they are read and rewritten whole.
+    """
+    for project in await database.find(DeletedProject):
+        if user_id in project.user_ids:
+            user_ids = [member for member in project.user_ids if member != user_id]
+            await database.update_many(
+                DeletedProject, {"id": project.id}, {"$set": {"user_ids": user_ids}}
+            )

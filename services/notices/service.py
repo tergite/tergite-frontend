@@ -191,6 +191,49 @@ async def delete_notice(database: Database, pk: str) -> Notice:
     return notice
 
 
+async def erase_user(
+    database: Database, user_id: str, request_ids: Sequence[str]
+) -> None:
+    """Deletes the user's notices, their email preferences, and every notice about the
+    given requests; and strips the user from the notices they dismissed or wrote
+
+    Args:
+        database: the database where the notices are stored
+        user_id: the id of the user
+        request_ids: the requests the user made or decided, whose notices name them
+    """
+    await database.delete_many(Notice, {"user_id": user_id})
+    await database.delete_many(Notice, {"ref_id": {"$in": list(request_ids)}})
+    await database.update_many(
+        Notice, {"dismissed_by": user_id}, {"$pull": {"dismissed_by": user_id}}
+    )
+    await database.update_many(
+        Notice, {"created_by": user_id}, {"$set": {"created_by": None}}
+    )
+    await database.delete_many(NoticePreferences, {"user_id": user_id})
+
+
+async def get_last_notice_time(
+    database: Database, user_id: str, notice_type: NoticeTypeId
+) -> Optional[datetime]:
+    """Gets when the user was last sent a notice of the given type, of those still kept
+
+    Args:
+        database: the database where the notices are stored
+        user_id: the id of the user
+        notice_type: the type of notice
+
+    Returns:
+        when the latest such notice was created, or None if there is none
+    """
+    notice = await database.find_one(
+        Notice, {"user_id": user_id, "type": notice_type}, sort=["-created_at"]
+    )
+    if notice is None:
+        return None
+    return datetime.fromisoformat(notice.created_at)
+
+
 async def publish_custom_notice(
     database: Database, current_user_id: str, payload: CustomNoticeCreate
 ) -> List[Notice]:

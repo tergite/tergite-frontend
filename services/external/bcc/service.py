@@ -86,6 +86,15 @@ async def close_clients():
     _BCC_CLIENTS.clear()
 
 
+def get_clients() -> List["BccClient"]:
+    """Gets the client of every BCC MSS is configured with
+
+    Returns:
+        the clients, in the order of the config
+    """
+    return list(_BCC_CLIENTS.values())
+
+
 def get_client(backend: str) -> "BccClient":
     """Gets the client of the BCC of the given name
 

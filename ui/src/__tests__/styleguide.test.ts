@@ -24,7 +24,7 @@ const VERBS = new Set([
   "accept", "add", "apply", "approve", "authenticate", "build", "calculate",
   "cancel", "check", "choose", "clear", "close", "collect", "compare",
   "compute", "confirm", "connect", "convert", "copy", "count", "create",
-  "decode", "delete", "derive", "dismiss", "edit", "emit", "encode", "ensure",
+  "decode", "delete", "derive", "dismiss", "edit", "emit", "encode", "ensure", "erase",
   "extend", "extract", "fetch", "filter", "find", "format", "forward",
   "generate", "get", "group", "handle", "hide", "init", "insert", "is",
   "load", "log", "login", "logout", "make", "map", "mark", "merge", "move",

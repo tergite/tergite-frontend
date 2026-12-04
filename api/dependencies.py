@@ -45,6 +45,7 @@ CurrentStrictProjectUserIdsDep = Annotated[
 ]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 BccClientDep = Annotated[bcc.BccClient, Depends(bcc.get_client)]
+BccClientsDep = Annotated[List[bcc.BccClient], Depends(bcc.get_clients)]
 
 
 def get_project_query(

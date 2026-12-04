@@ -48,8 +48,7 @@ AUTH = authlib.Auth(
         domain=settings.CONFIG.auth.cookie_domain,
     ),
     on_after_login=partial(
-        auth.ensure_personal_project,
-        qpu_seconds=settings.CONFIG.projects.personal_qpu_seconds,
+        auth.on_sign_in, qpu_seconds=settings.CONFIG.projects.personal_qpu_seconds
     ),
 )
 
@@ -66,7 +65,8 @@ async def get_app_token_owner(
     database: Database = Depends(get_database),
     token: Optional[str] = Depends(APP_TOKEN_SCHEME),
 ) -> Optional[auth.TokenOwner]:
-    """Dependency injector of the project and user of the request's app token, if any
+    """Dependency injector of the project and user of the request's app token, if any,
+    marking the user active
 
     Args:
         database: the database where the app tokens are stored
@@ -77,7 +77,10 @@ async def get_app_token_owner(
     """
     if token is None:
         return None
-    return await auth.get_token_owner(database, token)
+    owner = await auth.get_token_owner(database, token)
+    if owner is not None:
+        await auth.mark_active(database, owner.user)
+    return owner
 
 
 async def get_current_lax_owner(

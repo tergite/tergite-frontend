@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from libs.storage import Id, Schema, StorageSpec, generate_id
 from utils.date_time import get_current_timestamp
-from utils.models import create_partial_model
+from utils.models import ChangeTracked, create_partial_model
 
 
 class CalibrationUnit(str, enum.Enum):
@@ -177,11 +177,11 @@ class DeviceCalibration(Schema):
     updated_at: Optional[str] = Field(default_factory=get_current_timestamp)
 
 
-class DeviceCalibrationLog(Schema):
+class DeviceCalibrationLog(Schema, ChangeTracked):
     """Schema for the historical calibration data of a given device"""
 
     __storage__ = StorageSpec(
-        table="calibrations_logs", indexes=("name", "-last_calibrated")
+        table="calibrations_logs", indexes=("name", "-last_calibrated", "changed_at")
     )
     model_config = ConfigDict(from_attributes=True)
 

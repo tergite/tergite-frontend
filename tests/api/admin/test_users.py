@@ -10,7 +10,11 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-from tests._utils.auth import TEST_USER_EMAIL
+import httpx
+
+from libs.storage import generate_id
+from services.auth import User
+from tests._utils.auth import TEST_OUTSIDER_ID, TEST_USER_EMAIL
 
 _USER_EMAILS_URL = "/admin/users/emails/"
 
@@ -69,3 +73,53 @@ def test_unauthenticated_get_user_emails(client):
         response = client.get(_USER_EMAILS_URL)
 
         assert response.status_code == 401
+
+
+def test_admin_erases_a_user(client, admin_jwt_cookie, db, respx_mock):
+    respx_mock.delete(url__regex=r"http://testclient/users/\w+").mock(
+        return_value=httpx.Response(200, json={"status": "success"})
+    )
+
+    with client as client:
+        response = client.delete(
+            f"/admin/users/{TEST_OUTSIDER_ID}", cookies=admin_jwt_cookie
+        )
+
+    assert response.status_code == 204
+    assert db.get(User, TEST_OUTSIDER_ID) is None
+
+
+def test_erasing_an_unknown_user_is_not_found(client, admin_jwt_cookie):
+    with client as client:
+        response = client.delete(
+            f"/admin/users/{generate_id()}", cookies=admin_jwt_cookie
+        )
+
+    assert response.status_code == 404
+
+
+def test_non_admin_cannot_erase_a_user(client, user_jwt_cookie, db):
+    with client as client:
+        response = client.delete(
+            f"/admin/users/{TEST_OUTSIDER_ID}", cookies=user_jwt_cookie
+        )
+
+    assert response.status_code == 403
+    assert db.get(User, TEST_OUTSIDER_ID) is not None
+
+
+def test_admin_finds_users_with_when_each_was_last_active(client, admin_jwt_cookie):
+    with client as client:
+        response = client.get("/admin/users/?search=OHN.D", cookies=admin_jwt_cookie)
+
+    got = response.json()
+    assert response.status_code == 200
+    assert [user["email"] for user in got] == [TEST_USER_EMAIL]
+    assert set(got[0]) >= {"id", "email", "roles", "last_active_at"}
+
+
+def test_non_admin_cannot_find_users(client, user_jwt_cookie):
+    with client as client:
+        response = client.get("/admin/users/", cookies=user_jwt_cookie)
+
+    assert response.status_code == 403

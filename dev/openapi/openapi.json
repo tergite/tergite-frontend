@@ -733,6 +733,11 @@
             "title": "Basis Gates",
             "type": "array"
           },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
           "characterized": {
             "title": "Characterized",
             "type": "boolean"
@@ -1153,6 +1158,20 @@
         "title": "EmailStatus",
         "type": "string"
       },
+      "ErasureConfirmation": {
+        "description": "A user's confirmation that they want their account erased: their own email",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ErasureConfirmation",
+        "type": "object"
+      },
       "GateDefcal": {
         "description": "A gate's calibrated pulses, as an OpenPulse defcal, which a job may override",
         "properties": {
@@ -1272,6 +1291,11 @@
               }
             ],
             "title": "Cancellation Reason"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
           },
           "created_at": {
             "anyOf": [
@@ -1980,6 +2004,7 @@
           "project-membership-granted",
           "project-membership-revoked",
           "project-admin-assigned",
+          "account-inactive",
           "custom",
           "custom-broadcast"
         ],
@@ -1998,6 +2023,30 @@
           "authorization_url"
         ],
         "title": "OAuth2AuthorizeResponse",
+        "type": "object"
+      },
+      "OAuthAccountRead": {
+        "description": "An OAuth account a user signs in with, without its tokens",
+        "properties": {
+          "account_email": {
+            "title": "Account Email",
+            "type": "string"
+          },
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "oauth_name": {
+            "title": "Oauth Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oauth_name",
+          "account_id",
+          "account_email"
+        ],
+        "title": "OAuthAccountRead",
         "type": "object"
       },
       "PaginatedListResponse_AuthProvider_": {
@@ -2298,6 +2347,93 @@
           }
         },
         "title": "PaginatedListResponse[Request]",
+        "type": "object"
+      },
+      "PrivacySummary": {
+        "description": "What the privacy page tells anyone: who answers for the data, how long it is kept,\nand whether it is exported",
+        "properties": {
+          "contact_email": {
+            "title": "Contact Email",
+            "type": "string"
+          },
+          "controller": {
+            "title": "Controller",
+            "type": "string"
+          },
+          "decided_request_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided Request Days"
+          },
+          "deleted_project_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted Project Days"
+          },
+          "export_keep_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Keep Days"
+          },
+          "inactive_user_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive User Days"
+          },
+          "inactive_warning_days": {
+            "title": "Inactive Warning Days",
+            "type": "integer"
+          },
+          "is_exported": {
+            "title": "Is Exported",
+            "type": "boolean"
+          },
+          "notice_days": {
+            "title": "Notice Days",
+            "type": "integer"
+          },
+          "notice_url": {
+            "title": "Notice Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "controller",
+          "contact_email",
+          "notice_url",
+          "notice_days",
+          "inactive_user_days",
+          "inactive_warning_days",
+          "decided_request_days",
+          "deleted_project_days",
+          "is_exported",
+          "export_keep_days"
+        ],
+        "title": "PrivacySummary",
         "type": "object"
       },
       "ProjectAdminView": {
@@ -3475,6 +3611,78 @@
         "title": "TimestampPair",
         "type": "object"
       },
+      "UserData": {
+        "description": "Everything MSS holds about a user, as they may download it",
+        "properties": {
+          "app_tokens": {
+            "items": {
+              "$ref": "#/components/schemas/AppTokenRead"
+            },
+            "title": "App Tokens",
+            "type": "array"
+          },
+          "email_preferences": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/NoticeTypeId"
+            },
+            "title": "Email Preferences",
+            "type": "object"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "oauth_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/OAuthAccountRead"
+            },
+            "title": "Oauth Accounts",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/UserRead"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRead"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/Request"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "oauth_accounts",
+          "projects",
+          "app_tokens",
+          "jobs",
+          "requests",
+          "notices",
+          "email_preferences"
+        ],
+        "title": "UserData",
+        "type": "object"
+      },
       "UserRead": {
         "description": "A user as shown to the user",
         "properties": {
@@ -3493,6 +3701,11 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "is_excluded_from_statistics": {
+            "default": false,
+            "title": "Is Excluded From Statistics",
+            "type": "boolean"
+          },
           "is_superuser": {
             "default": false,
             "title": "Is Superuser",
@@ -3502,6 +3715,18 @@
             "default": false,
             "title": "Is Verified",
             "type": "boolean"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
           },
           "roles": {
             "default": [],
@@ -3531,6 +3756,20 @@
         ],
         "title": "UserRole",
         "type": "string"
+      },
+      "UserUpdate": {
+        "description": "What a user may change in their own profile",
+        "properties": {
+          "is_excluded_from_statistics": {
+            "title": "Is Excluded From Statistics",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_excluded_from_statistics"
+        ],
+        "title": "UserUpdate",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -4743,6 +4982,80 @@
         ]
       }
     },
+    "/admin/users/": {
+      "get": {
+        "description": "Finds users by part of their email, for an admin to see when each was last active\nand to erase one\n\nArgs:\n    database: the database where the users are stored\n    requester: the superuser making the request; anyone else gets a 403\n    search: a case-insensitive substring of the email; omit for the first page\n    limit: the maximum number of users to return\n\nReturns:\n    the matched users, alphabetically by email",
+        "operationId": "find_users_admin_users__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserRead"
+                  },
+                  "title": "Response Find Users Admin Users  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Find Users",
+        "tags": [
+          "users",
+          "users"
+        ]
+      }
+    },
     "/admin/users/emails/": {
       "get": {
         "description": "Gets user email addresses, for completing the admin project forms\n\nSuperuser only, and deliberately so: a superuser already sees every member address\nthrough ProjectAdminView, whereas a directory of addresses handed to any logged-in\nuser would be a disclosure. Returns addresses alone, never the user records.\n\nArgs:\n    database: the database where the users are stored\n    requester: the superuser making the request; anyone else gets a 403\n    search: a case-insensitive substring of the address; omit for the first page\n    limit: the maximum number of addresses to return\n\nReturns:\n    the matched email addresses, alphabetically",
@@ -4811,6 +5124,51 @@
           }
         ],
         "summary": "Get User Emails",
+        "tags": [
+          "users",
+          "users"
+        ]
+      }
+    },
+    "/admin/users/{user_id}": {
+      "delete": {
+        "description": "Erases the user from MSS and its backends\n\nRepeating it finishes an erasure that was cut short, or that a backend missed.\n\nArgs:\n    database: the database MSS keeps its data in\n    bcc_clients: the clients of every backend\n    requester: the superuser making the request; anyone else gets a 403\n    user_id: the id of the user\n\nRaises:\n    NotFoundError (404): there is no such user\n    UserAdministersProjectsError (409): the user administers projects other than\n        their personal one",
+        "operationId": "erase_user_admin_users__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Erase User",
         "tags": [
           "users",
           "users"
@@ -6227,6 +6585,23 @@
           },
           {
             "in": "query",
+            "name": "changed_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Changed At"
+            }
+          },
+          {
+            "in": "query",
             "name": "name",
             "required": false,
             "schema": {
@@ -6630,6 +7005,23 @@
               },
               "title": "Sort",
               "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "changed_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Changed At"
             }
           },
           {
@@ -7173,6 +7565,79 @@
         ]
       }
     },
+    "/me/": {
+      "delete": {
+        "description": "Erases the current user from MSS and its backends, and signs them out\n\nArgs:\n    database: the database MSS keeps its data in\n    bcc_clients: the clients of every backend\n    user: the current user\n    confirmation: the user's own email, to show they mean it\n\nRaises:\n    InvalidInputError (400): the email is not the user's\n    UserAdministersProjectsError (409): the user administers projects other than\n        their personal one",
+        "operationId": "erase_me_me__delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasureConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Erase Me",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/me/data": {
+      "get": {
+        "description": "Gets everything MSS holds about the current user, for them to download\n\nArgs:\n    database: the database MSS keeps its data in\n    user: the current user\n\nReturns:\n    their profile, projects, app tokens, jobs, requests, notices and preferences",
+        "operationId": "get_my_data_me_data_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get My Data",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/me/jobs/": {
       "get": {
         "description": "Gets a paginated list of jobs for the current user that fulfill a given set of filters\n\nArgs:\n    database: the database where the jobs are stored\n    user_id: the id of the current user\n    query: the query params for getting the jobs\n    skip: the number of records to skip\n    limit: the maximum number of records to return\n    sort: the fields to sort by, prefixing any with a '-' means descending; default = (\"-created_at\",)\n        To add multiple fields to sort by, repeat the same query parameter in the url e.g. \"query=tom&q=dick&q=harry\n\nReturns:\n    Paginated list of jobs",
@@ -7217,6 +7682,23 @@
               },
               "title": "Sort",
               "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "changed_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Changed At"
             }
           },
           {
@@ -8048,6 +8530,54 @@
           }
         ],
         "summary": "Get My User Profile",
+        "tags": [
+          "profile"
+        ]
+      },
+      "patch": {
+        "description": "Changes what the current user may change in their profile: whether their jobs are\nexported without them\n\nArgs:\n    database: the database where the users are kept\n    user: the current logged-in user\n    changes: the new values\n\nReturns:\n    the user's profile, changed",
+        "operationId": "update_my_user_profile_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update My User Profile",
         "tags": [
           "profile"
         ]
@@ -8979,6 +9509,28 @@
         "summary": "App Tokens:My App Token",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/privacy": {
+      "get": {
+        "description": "Gets who answers for the personal data this service holds, how long it keeps it, and\nwhether it exports it; open to anyone, as a user must be able to read it before signing in\n\nReturns:\n    the summary of the service's configuration",
+        "operationId": "get_privacy_summary_privacy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Privacy Summary",
+        "tags": [
+          "privacy"
         ]
       }
     }

@@ -14,17 +14,23 @@ from .dtos import (
     CreatedJobResponse,
     Job,
     JobCreate,
+    JobDeletion,
     JobQuery,
+    JobResult,
     JobStatus,
     JobStatusResponse,
     JobSubmission,
+    JobTimestamps,
     JobUpdate,
+    TimestampPair,
 )
 from .service import (
     cancel_job,
     count_job_submitters,
     create_job,
     delete_job,
+    delete_jobs,
+    erase_user,
     get_job,
     get_latest_many,
     get_readable_job,
@@ -34,14 +40,19 @@ from .service import (
 )
 from .submission import submit_job
 
-SCHEMAS = (Job,)
+SCHEMAS = (Job, JobDeletion)
 
 __all__ = [
     "SCHEMAS",
     "CreatedJobResponse",
     "Job",
     "JobCreate",
+    "JobDeletion",
+    "delete_jobs",
     "JobQuery",
+    "JobResult",
+    "JobTimestamps",
+    "TimestampPair",
     "JobStatus",
     "JobStatusResponse",
     "JobSubmission",
@@ -55,6 +66,7 @@ __all__ = [
     "get_readable_job",
     "on_startup",
     "delete_job",
+    "erase_user",
     "update_job",
     "update_qpu_usage",
 ]

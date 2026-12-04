@@ -13,6 +13,7 @@
 
 from .dtos import (
     NOTICE_TYPE_INFO,
+    AccountInactivityContext,
     CustomNoticeCreate,
     EmailStatus,
     Notice,
@@ -30,8 +31,10 @@ from .service import (
     count_many,
     create_system_notice,
     delete_notice,
+    erase_user,
     find_many,
     get_email_preferences,
+    get_last_notice_time,
     get_one,
     on_startup,
     publish_custom_notice,
@@ -45,6 +48,8 @@ SCHEMAS = (Notice, NoticePreferences, NoticeTemplate)
 __all__ = [
     "SCHEMAS",
     "NoticeTemplate",
+    "AccountInactivityContext",
+    "get_last_notice_time",
     "CustomNoticeCreate",
     "EmailStatus",
     "Notice",
@@ -57,6 +62,7 @@ __all__ = [
     "RefType",
     "count_many",
     "delete_notice",
+    "erase_user",
     "get_one",
     "find_many",
     "get_email_preferences",

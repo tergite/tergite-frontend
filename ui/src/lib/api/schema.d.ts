@@ -448,6 +448,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Users
+         * @description Finds users by part of their email, for an admin to see when each was last active
+         *     and to erase one
+         *
+         *     Args:
+         *         database: the database where the users are stored
+         *         requester: the superuser making the request; anyone else gets a 403
+         *         search: a case-insensitive substring of the email; omit for the first page
+         *         limit: the maximum number of users to return
+         *
+         *     Returns:
+         *         the matched users, alphabetically by email
+         */
+        get: operations["find_users_admin_users__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users/emails/": {
         parameters: {
             query?: never;
@@ -476,6 +506,39 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Erase User
+         * @description Erases the user from MSS and its backends
+         *
+         *     Repeating it finishes an erasure that was cut short, or that a backend missed.
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         bcc_clients: the clients of every backend
+         *         requester: the superuser making the request; anyone else gets a 403
+         *         user_id: the id of the user
+         *
+         *     Raises:
+         *         NotFoundError (404): there is no such user
+         *         UserAdministersProjectsError (409): the user administers projects other than
+         *             their personal one
+         */
+        delete: operations["erase_user_admin_users__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1150,6 +1213,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Erase Me
+         * @description Erases the current user from MSS and its backends, and signs them out
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         bcc_clients: the clients of every backend
+         *         user: the current user
+         *         confirmation: the user's own email, to show they mean it
+         *
+         *     Raises:
+         *         InvalidInputError (400): the email is not the user's
+         *         UserAdministersProjectsError (409): the user administers projects other than
+         *             their personal one
+         */
+        delete: operations["erase_me_me__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Data
+         * @description Gets everything MSS holds about the current user, for them to download
+         *
+         *     Args:
+         *         database: the database MSS keeps its data in
+         *         user: the current user
+         *
+         *     Returns:
+         *         their profile, projects, app tokens, jobs, requests, notices and preferences
+         */
+        get: operations["get_my_data_me_data_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/jobs/": {
         parameters: {
             query?: never;
@@ -1479,7 +1600,20 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update My User Profile
+         * @description Changes what the current user may change in their profile: whether their jobs are
+         *     exported without them
+         *
+         *     Args:
+         *         database: the database where the users are kept
+         *         user: the current logged-in user
+         *         changes: the new values
+         *
+         *     Returns:
+         *         the user's profile, changed
+         */
+        patch: operations["update_my_user_profile_me_profile_patch"];
         trace?: never;
     };
     "/me/projects/": {
@@ -1815,6 +1949,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Privacy Summary
+         * @description Gets who answers for the personal data this service holds, how long it keeps it, and
+         *     whether it exports it; open to anyone, as a user must be able to read it before signing in
+         *
+         *     Returns:
+         *         the summary of the service's configuration
+         */
+        get: operations["get_privacy_summary_privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2095,6 +2253,11 @@ export interface components {
         Device: {
             /** Basis Gates */
             basis_gates: string[];
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at?: string;
             /** Characterized */
             characterized: boolean;
             /** Coordinates */
@@ -2216,6 +2379,14 @@ export interface components {
          */
         EmailStatus: "not-applicable" | "pending" | "sending" | "sent" | "failed";
         /**
+         * ErasureConfirmation
+         * @description A user's confirmation that they want their account erased: their own email
+         */
+        ErasureConfirmation: {
+            /** Email */
+            email: string;
+        };
+        /**
          * GateDefcal
          * @description A gate's calibrated pulses, as an OpenPulse defcal, which a job may override
          */
@@ -2271,6 +2442,11 @@ export interface components {
             calibration_date: string;
             /** Cancellation Reason */
             cancellation_reason?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at?: string;
             /** Created At */
             created_at?: string | null;
             /** Device */
@@ -2505,7 +2681,7 @@ export interface components {
          * @description The kinds of notices
          * @enum {string}
          */
-        NoticeTypeId: "project-access-requested" | "project-access-approved" | "project-access-rejected" | "project-create-requested" | "project-create-approved" | "project-create-rejected" | "project-close-requested" | "project-close-approved" | "project-close-rejected" | "project-transfer-requested" | "project-transfer-approved" | "project-transfer-rejected" | "qpu-seconds-requested" | "qpu-seconds-granted" | "qpu-seconds-denied" | "qpu-seconds-low" | "qpu-seconds-depleted" | "pulse-access-requested" | "pulse-access-granted" | "pulse-access-denied" | "project-membership-granted" | "project-membership-revoked" | "project-admin-assigned" | "custom" | "custom-broadcast";
+        NoticeTypeId: "project-access-requested" | "project-access-approved" | "project-access-rejected" | "project-create-requested" | "project-create-approved" | "project-create-rejected" | "project-close-requested" | "project-close-approved" | "project-close-rejected" | "project-transfer-requested" | "project-transfer-approved" | "project-transfer-rejected" | "qpu-seconds-requested" | "qpu-seconds-granted" | "qpu-seconds-denied" | "qpu-seconds-low" | "qpu-seconds-depleted" | "pulse-access-requested" | "pulse-access-granted" | "pulse-access-denied" | "project-membership-granted" | "project-membership-revoked" | "project-admin-assigned" | "account-inactive" | "custom" | "custom-broadcast";
         /**
          * OAuth2AuthorizeResponse
          * @description The URL to send the user to, to sign in with the provider
@@ -2513,6 +2689,18 @@ export interface components {
         OAuth2AuthorizeResponse: {
             /** Authorization Url */
             authorization_url: string;
+        };
+        /**
+         * OAuthAccountRead
+         * @description An OAuth account a user signs in with, without its tokens
+         */
+        OAuthAccountRead: {
+            /** Account Email */
+            account_email: string;
+            /** Account Id */
+            account_id: string;
+            /** Oauth Name */
+            oauth_name: string;
         };
         /** PaginatedListResponse[AuthProvider] */
         PaginatedListResponse_AuthProvider_: {
@@ -2663,6 +2851,33 @@ export interface components {
              * @default 0
              */
             skip: number;
+        };
+        /**
+         * PrivacySummary
+         * @description What the privacy page tells anyone: who answers for the data, how long it is kept,
+         *     and whether it is exported
+         */
+        PrivacySummary: {
+            /** Contact Email */
+            contact_email: string;
+            /** Controller */
+            controller: string;
+            /** Decided Request Days */
+            decided_request_days: number | null;
+            /** Deleted Project Days */
+            deleted_project_days: number | null;
+            /** Export Keep Days */
+            export_keep_days: number | null;
+            /** Inactive User Days */
+            inactive_user_days: number | null;
+            /** Inactive Warning Days */
+            inactive_warning_days: number;
+            /** Is Exported */
+            is_exported: boolean;
+            /** Notice Days */
+            notice_days: number;
+            /** Notice Url */
+            notice_url: string;
         };
         /**
          * ProjectAdminView
@@ -3058,6 +3273,29 @@ export interface components {
             started?: string | null;
         };
         /**
+         * UserData
+         * @description Everything MSS holds about a user, as they may download it
+         */
+        UserData: {
+            /** App Tokens */
+            app_tokens: components["schemas"]["AppTokenRead"][];
+            /** Email Preferences */
+            email_preferences: {
+                [key: string]: boolean;
+            };
+            /** Jobs */
+            jobs: components["schemas"]["Job"][];
+            /** Notices */
+            notices: components["schemas"]["Notice"][];
+            /** Oauth Accounts */
+            oauth_accounts: components["schemas"]["OAuthAccountRead"][];
+            profile: components["schemas"]["UserRead"];
+            /** Projects */
+            projects: components["schemas"]["ProjectRead"][];
+            /** Requests */
+            requests: components["schemas"]["Request"][];
+        };
+        /**
          * UserRead
          * @description A user as shown to the user
          */
@@ -3075,6 +3313,11 @@ export interface components {
              */
             is_active: boolean;
             /**
+             * Is Excluded From Statistics
+             * @default false
+             */
+            is_excluded_from_statistics: boolean;
+            /**
              * Is Superuser
              * @default false
              */
@@ -3084,6 +3327,8 @@ export interface components {
              * @default false
              */
             is_verified: boolean;
+            /** Last Active At */
+            last_active_at?: string | null;
             /**
              * Roles
              * @default []
@@ -3096,6 +3341,14 @@ export interface components {
          * @enum {string}
          */
         UserRole: "user" | "researcher" | "admin" | "partner" | "system";
+        /**
+         * UserUpdate
+         * @description What a user may change in their own profile
+         */
+        UserUpdate: {
+            /** Is Excluded From Statistics */
+            is_excluded_from_statistics: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3667,6 +3920,38 @@ export interface operations {
             };
         };
     };
+    find_users_admin_users__get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_user_emails_admin_users_emails__get: {
         parameters: {
             query?: {
@@ -3687,6 +3972,35 @@ export interface operations {
                 content: {
                     "application/json": string[];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_user_admin_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4291,6 +4605,7 @@ export interface operations {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 name?: string | null;
                 version?: string | null;
                 number_of_qubits?: number | null;
@@ -4376,6 +4691,7 @@ export interface operations {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 device?: string | null;
                 calibration_date?: string | null;
                 id?: string | null;
@@ -4583,12 +4899,64 @@ export interface operations {
             };
         };
     };
+    erase_me_me__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErasureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_data_me_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserData"];
+                };
+            };
+        };
+    };
     get_my_jobs_me_jobs__get: {
         parameters: {
             query?: {
                 skip?: number;
                 limit?: number | null;
                 sort?: string[];
+                changed_at?: string | null;
                 device?: string | null;
                 calibration_date?: string | null;
                 id?: string | null;
@@ -4941,6 +5309,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRead"];
+                };
+            };
+        };
+    };
+    update_my_user_profile_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5338,6 +5739,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_privacy_summary_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySummary"];
                 };
             };
         };

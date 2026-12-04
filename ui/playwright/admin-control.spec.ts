@@ -303,3 +303,25 @@ function recordRequests(page: Page, method: string, path: RegExp): Request[] {
   });
   return requests;
 }
+
+test.describe("users on the control panel", () => {
+  const admin = readFixture<User[]>("users").find((v) => v.email === "jane.doe@example.com")!;
+
+  test("erases a user once the admin confirms", async ({ page, loginAs }) => {
+    await Promise.all([waitForApi(page, "GET", "/admin/users/"), loginAs(admin, "admin-control")]);
+    const card = page.getByTestId("users-card");
+    await Promise.all([
+      waitForApi(page, "GET", "/admin/users/"),
+      card.getByLabel("Search users by email").fill("john.doe"),
+    ]);
+    await expect(card.getByText("john.doe@example.com")).toBeVisible();
+
+    await card.locator("[data-cy-erase-user='john.doe@example.com']").click();
+    await Promise.all([
+      waitForApi(page, "DELETE", "/admin/users/"),
+      page.locator("#confirm-dialog").getByRole("button", { name: "Erase" }).click(),
+    ]);
+
+    await expect(card.getByText("john.doe@example.com")).toHaveCount(0);
+  });
+});

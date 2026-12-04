@@ -12,10 +12,12 @@
 
 import pytest
 
+from services.auth import User
 from tests._utils.auth import (
     TEST_SUPERUSER_DICT,
     TEST_SYSTEM_USER_DICT,
     TEST_USER_DICT,
+    TEST_USER_ID,
     get_auth_cookie,
 )
 from utils.config import UserRole
@@ -42,7 +44,33 @@ def test_view_my_user_profile(user, cookies, client):
             "is_verified": user["is_verified"],
             "is_superuser": UserRole.ADMIN in user["roles"],
             "roles": sorted(user.get("roles")),
+            "last_active_at": None,
+            "is_excluded_from_statistics": False,
         }
 
         assert response.status_code == 200
         assert got == expected
+
+
+def test_i_can_exclude_myself_from_statistics(client, user_jwt_cookie, db):
+    with client as client:
+        response = client.patch(
+            "/me/profile",
+            cookies=user_jwt_cookie,
+            json={"is_excluded_from_statistics": True},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["is_excluded_from_statistics"] is True
+    assert db.get(User, TEST_USER_ID).is_excluded_from_statistics is True
+
+
+def test_i_cannot_change_my_roles_through_my_profile(client, user_jwt_cookie, db):
+    with client as client:
+        client.patch(
+            "/me/profile",
+            cookies=user_jwt_cookie,
+            json={"is_excluded_from_statistics": False, "roles": ["admin"]},
+        )
+
+    assert db.get(User, TEST_USER_ID).roles == {UserRole.USER}

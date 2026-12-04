@@ -20,7 +20,7 @@
 from typing import List, Optional, Sequence
 
 from libs.storage import Database
-from utils.date_time import get_current_timestamp
+from utils.date_time import get_current_timestamp, get_utc_now
 from utils.exc import NotFoundError
 
 from .dtos import (
@@ -48,7 +48,7 @@ async def create_calibration(
     await database.update_one(
         DeviceCalibrationLog,
         filter={"name": record.name, "last_calibrated": record.last_calibrated},
-        update={"$setOnInsert": fields},
+        update={"$setOnInsert": {**fields, "changed_at": get_utc_now()}},
         should_upsert=True,
     )
     return await database.update_one(

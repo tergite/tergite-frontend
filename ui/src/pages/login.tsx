@@ -168,6 +168,14 @@ export default function LoginForm() {
             <ShieldCheck className="h-4 w-4 text-signal" />
             Protected institutional access
           </div>
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            <a
+              href={`${import.meta.env.BASE_URL}data-handling`}
+              className="underline"
+            >
+              How your data is handled
+            </a>
+          </p>
         </div>
       </section>
     </main>

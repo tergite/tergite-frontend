@@ -70,9 +70,15 @@ MSS_DASHBOARD_DIR=/srv/tergite-mss/dashboard mss start
 
 | Command | Does |
 | --- | --- |
-| `mss start` (the default) | migrates the database, then serves |
+| `mss start` (the default) | migrates the database, then runs the worker in a child process and serves |
 | `mss migrate` | migrates the database, MongoDB or SQL, and exits |
-| `mss serve` | serves, without migrating |
+| `mss serve` | serves, without migrating or the worker |
+| `mss work` | runs the worker alone, until SIGTERM or SIGINT |
+
+The worker runs MSS's periodic tasks. Of several workers on one database, one holds a lease
+in the `leases` table and runs them, and the others wait to take over; so several MSS
+machines may each run `mss start`. A deployment that runs `mss serve` runs `mss work` beside
+it.
 
 `start` and `serve` take `--port` (default: the config's `general.mss_port`), `--host`,
 `--forwarded-allow-ips`, `--workers` (default: `$WEB_CONCURRENCY`, or 1) and `--reload`.
@@ -81,6 +87,9 @@ A config encrypted with SOPS and a Hashicorp Vault key is decrypted by `start_ms
 checkout, with `VAULT_ADDR` and `VAULT_TOKEN` from the environment.
 
 ## Ship the logs to Grafana Loki
+
+The access log holds each request's client IP, which is personal data; set Loki's retention,
+e.g. `limits_config.retention_period: 744h`, to as long as you need it and no longer.
 
 Install [Grafana Alloy](https://grafana.com/docs/alloy/latest/set-up/install/) beside MSS, with
 this repository's [config.alloy](../config.alloy), which reads `tergite-mss.service`'s journal.
@@ -92,6 +101,21 @@ ENVIRONMENT=production
 GRAFANA_LOKI_URL=http://loki.example.com:3100/loki/api/v1/push
 LOKI_LOGGER_ID=<some-id>
 ```
+
+## Export to a warehouse
+
+The export is off until `[export] directory` is set; see [export.md](export.md). Give the
+service account the directory, then run a shipper beside MSS. For tergite-data:
+
+```shell
+tergdata-client register --name mss-export --warehouse https://warehouse.lab:8443 \
+  --token <token> --ca-fingerprint <sha256>
+tergdata-client follow /var/lib/tergite-mss/export --name mss-export \
+  --warehouse https://warehouse.lab:8443 --source-prefix mss_
+```
+
+The connector needs write on `mss_jobs`, `mss_job_deletions`, `mss_devices` and
+`mss_calibrations`. The tergite-data client's README has a systemd unit for `follow`.
 
 ## What the packages contain
 

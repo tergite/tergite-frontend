@@ -78,6 +78,13 @@ class ProjectRequestContext(BaseNoticeContext):
     admin_email: str = ""
 
 
+class AccountInactivityContext(BaseNoticeContext):
+    """The context of the warning that an inactive account is to be erased"""
+
+    last_active_date: str = ""
+    erasure_date: str = ""
+
+
 class CustomNoticeContext(BaseNoticeContext):
     """The context for custom notices."""
 
@@ -111,6 +118,7 @@ class NoticeTypeId(StrEnum):
     PROJECT_MEMBERSHIP_GRANTED = "project-membership-granted"
     PROJECT_MEMBERSHIP_REVOKED = "project-membership-revoked"
     PROJECT_ADMIN_ASSIGNED = "project-admin-assigned"
+    ACCOUNT_INACTIVE = "account-inactive"
     CUSTOM = "custom"
     CUSTOM_BROADCAST = "custom-broadcast"
 
@@ -238,6 +246,11 @@ NOTICE_TYPE_INFO: Dict[NoticeTypeId, NoticeTypeInfo] = {
         title="You now administer {project_name}",
         body="{approver_name} made you the admin of {project_name} ({project_id}). Requests to join it come to you.",
         severity=NoticeSeverity.INFO,
+    ),
+    NoticeTypeId.ACCOUNT_INACTIVE: NoticeTypeInfo(
+        title="Your account will be erased on {erasure_date}",
+        body="You have not signed in or used an app token since {last_active_date}. Sign in before {erasure_date} to keep your account; otherwise it, and what this service holds about you, will be erased.",
+        severity=NoticeSeverity.CRITICAL,
     ),
     NoticeTypeId.CUSTOM: NoticeTypeInfo(
         title="{title}",

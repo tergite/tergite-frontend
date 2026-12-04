@@ -36,7 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 from libs.storage import Id, Schema, StorageSpec, generate_id
 from services.external.bcc import events as bcc_events
 from utils.api import GeneralMessage
-from utils.models import create_partial_model
+from utils.models import ChangeTracked, create_partial_model
 
 from ..calibration.dtos import DeviceCalibrationCreate, PulseFrameKind
 from ..jobs.dtos import JobUpdate
@@ -120,10 +120,12 @@ class DeviceUpsert(BaseModel):
     pulse_limits: Optional[PulseLimits] = None
 
 
-class Device(Schema, DeviceUpsert):
+class Device(Schema, DeviceUpsert, ChangeTracked):
     """The Schema for the devices"""
 
-    __storage__ = StorageSpec(table="devices", key="name", indexes=("name",))
+    __storage__ = StorageSpec(
+        table="devices", key="name", indexes=("name", "changed_at")
+    )
     model_config = ConfigDict(from_attributes=True)
 
     id: Id

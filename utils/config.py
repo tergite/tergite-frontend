@@ -257,6 +257,70 @@ class NoticesConfig(BaseModel):
     app_name: str = "Tergite"
 
 
+class PrivacyConfig(BaseModel):
+    """Who answers for the personal data this service holds, as its privacy page says"""
+
+    # the organisation responsible for the data, the controller in GDPR's words
+    controller: str = ""
+
+    # where a user writes about their data, e.g. the data protection officer
+    contact_email: str = ""
+
+    # the operator's full privacy policy, if any
+    notice_url: str = ""
+
+
+class ExportConfig(BaseModel):
+    """Where and how often MSS writes the pseudonymised rows a shipper sends to a warehouse"""
+
+    # the folder MSS writes <source>/<UTC date>.jsonl files into
+    directory: str
+
+    # seconds between writes of what changed
+    interval_seconds: float = Field(default=60, gt=0)
+
+    # the most rows read and written at a time
+    batch_size: int = Field(default=500, gt=0)
+
+    # days a file is kept, which is how far behind its shipper may fall
+    keep_days: int = Field(default=7, gt=0)
+
+
+class RetentionConfig(BaseModel):
+    """How long MSS keeps what it no longer needs; each unset limit keeps it forever"""
+
+    # days without a sign-in or app token use after which a user is erased
+    inactive_user_days: Optional[int] = Field(default=None, gt=0)
+
+    # days before that erasure that the user is warned, by a notice and email
+    inactive_warning_days: int = Field(default=30, gt=0)
+
+    # days a request is kept after it was approved or rejected
+    decided_request_days: Optional[int] = Field(default=None, gt=0)
+
+    # days a deleted project's record is kept
+    deleted_project_days: Optional[int] = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def check_warning_before_erasure(self) -> "RetentionConfig":
+        """Checks that the warning comes after some inactivity, not before any
+
+        Returns:
+            the config, once valid
+
+        Raises:
+            ValueError: the warning is as long as the inactivity limit, or longer
+        """
+        if (
+            self.inactive_user_days is not None
+            and self.inactive_warning_days >= self.inactive_user_days
+        ):
+            raise ValueError(
+                "retention.inactive_warning_days must be less than inactive_user_days"
+            )
+        return self
+
+
 class AuthConfig(BaseModel):
     """Configration for auth"""
 
@@ -313,6 +377,15 @@ class AppConfig(BaseModel, extra="allow"):
     # configuration for notices
     notices: NoticesConfig = NoticesConfig()
 
+    # how long data MSS no longer needs is kept
+    retention: RetentionConfig = RetentionConfig()
+
+    # who answers for the personal data, as the privacy page says
+    privacy: PrivacyConfig = PrivacyConfig()
+
+    # the export of pseudonymised job, device and calibration data; None turns it off
+    export: Optional[ExportConfig] = None
+
     # SMTP settings; None disables the email channel entirely
     email: Optional[EmailConfig] = None
 
@@ -344,6 +417,26 @@ class AppConfig(BaseModel, extra="allow"):
         if self.email is not None and not self.notices.dashboard_url:
             raise ValueError(
                 "notices.dashboard_url is required when [email] is configured"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_warning_kept_until_erasure(self) -> "AppConfig":
+        """Checks that an inactive user's warning notice outlives the wait before erasure,
+        as the erasure waits on that notice
+
+        Returns:
+            the config, once valid
+
+        Raises:
+            ValueError: retention.inactive_warning_days is notices.retention_days or more
+        """
+        if (
+            self.retention.inactive_user_days is not None
+            and self.retention.inactive_warning_days >= self.notices.retention_days
+        ):
+            raise ValueError(
+                "retention.inactive_warning_days must be less than notices.retention_days"
             )
         return self
 
