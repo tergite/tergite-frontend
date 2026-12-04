@@ -10,6 +10,8 @@ their entries are merged here, the dashboard's marked `Dashboard:` and the repos
 
 ## [Unreleased]
 
+## [2026.12.0-rc.1] - 2026-12-04
+
 ### Added
 
 - Added `GET /me/data` and `DELETE /me/`, so a user can download everything MSS holds about them and erase their
