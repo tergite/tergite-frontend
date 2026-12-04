@@ -1,15 +1,15 @@
 # Data retention and privacy
 
-MSS will let a user see and erase the personal data it holds about them, enforce retention
-limits on that data, and export pseudonymised job data, plus device and calibration data,
+MSS lets a user see and erase the personal data it holds about them, enforces retention
+limits on that data, and exports pseudonymised job data, plus device and calibration data,
 to JSON Lines files that any shipper can stream to a warehouse. A background process separate from the
 server does the periodic work. MSS provides the mechanisms; the lawful basis, the retention
 periods and the privacy text are the operator's to set, together with their data protection
 officer.
 
-## Decisions to confirm
+## Decisions
 
-| # | Decision | Recommended | Instead |
+| # | Decision | Taken | Instead |
 | --- | --- | --- | --- |
 | D1 | How exported changes are captured | The worker reads rows whose `changed_at` is past a stored cursor (step 11), and the jobs service records each deleted job (step 12) | Hooks in `Database`: see "Capturing changes" below |
 | D2 | What "anonymised" means | A random pseudonym per user and per project, kept in MSS and deleted on erasure. Until then the warehouse holds pseudonymous personal data; afterwards its rows can no longer be linked to anyone | A keyed hash: nothing can be deleted to break the link, and a leaked key re-identifies every row |
@@ -100,8 +100,8 @@ Hooks in `Database` would also see deletes. They would cost more, though:
    the step 1 table: auth (users, tokens, projects, deleted projects), jobs, notices and
    requests. `services/privacy.erase_user` works in this order:
    1. Raise `UserAdministersProjectsError` if D3 applies.
-   2. Record an `Erasure(user_id, erased_at, pending_backends)` in `erasures`. Writing it
-      first lets step 9 finish an erasure that crashed halfway.
+   2. Record an `Erasure(user_id, requested_at, pending_backends, completed_at)` in
+      `erasures`. Writing it first lets step 9 finish an erasure that crashed halfway.
    3. Run each service's `erase_user`, which is idempotent.
    4. Delete the user's pseudonyms.
 
@@ -276,8 +276,10 @@ Hooks in `Database` would also see deletes. They would cost more, though:
 
 ## Outside this repo
 
-- **tergite-backend:** step 5's route change, in its own branch and release.
-- **tergite-data:** step 14's `follow` verb, and retention per source, set by the
-  source's owner.
+- **tergite-backend:** step 5's route change, on its `feature/data-retention` branch. MSS's
+  erasure calls it, so its release goes out before or with MSS's.
+- **tergite-data:** step 14's `follow` verb, on its `feature/follow` branch, reaches
+  operators with the next release of its Python client. Retention per source already
+  exists: the sources' owner sets it.
 - **Legal:** the lawful basis, the retention numbers, the privacy text and D7's terms of
   use, with the DPO.
